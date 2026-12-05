@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
@@ -141,26 +139,16 @@ fun HistoryDrawerOverlay(
                     }
 
                     if (history.isNotEmpty()) {
-                        val clearShape = RoundedCornerShape(16.dp)
-                        val clearGlassBrush = Brush.verticalGradient(
-                            colors = listOf(
-                                colors.utilityKeyBackground.copy(alpha = 0.88f),
-                                colors.utilityKeyBackground.copy(alpha = 0.72f)
-                            )
-                        )
-                        val clearBorderBrush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = if (colors.isDark) 0.36f else 0.80f),
-                                Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.24f)
-                            )
-                        )
                         Row(
                             modifier = Modifier
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .shadow(elevation = 3.dp, shape = clearShape)
-                                .clip(clearShape)
-                                .background(brush = clearGlassBrush)
-                                .border(width = 1.dp, brush = clearBorderBrush, shape = clearShape)
+                                .waterDropSurface(
+                                    baseColor = colors.utilityKeyBackground,
+                                    shape = RoundedCornerShape(20.dp),
+                                    isDark = colors.isDark,
+                                    shadowElevation = 4.dp,
+                                    cornerRadius = 20.dp
+                                )
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = LocalIndication.current,
@@ -316,18 +304,15 @@ fun HistoryDrawerOverlay(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val closeBorderBrush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = if (colors.isDark) 0.30f else 0.78f),
-                                Color.White.copy(alpha = if (colors.isDark) 0.08f else 0.22f)
-                            )
-                        )
                         Box(
                             modifier = Modifier
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .clip(CircleShape)
-                                .background(colors.historyItemSurface.copy(alpha = 0.78f))
-                                .border(width = 1.dp, brush = closeBorderBrush, shape = CircleShape)
+                                .waterDropSurface(
+                                    baseColor = colors.historyItemSurface,
+                                    shape = CircleShape,
+                                    isDark = colors.isDark,
+                                    shadowElevation = 4.dp
+                                )
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = LocalIndication.current,

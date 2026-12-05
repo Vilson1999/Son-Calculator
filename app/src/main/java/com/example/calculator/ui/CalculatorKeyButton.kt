@@ -9,7 +9,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -28,12 +27,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -59,6 +62,90 @@ enum class ArithmeticSymbol {
     ADD,
     EQUALS
 }
+
+fun Modifier.waterDropSurface(
+    baseColor: Color,
+    shape: Shape,
+    isDark: Boolean,
+    isPressed: Boolean = false,
+    shadowElevation: Dp = 7.dp,
+    cornerRadius: Dp? = null
+): Modifier = this
+    .shadow(
+        elevation = if (isPressed) 2.dp else shadowElevation,
+        shape = shape,
+        ambientColor = baseColor.copy(alpha = 0.35f),
+        spotColor = Color.Black.copy(alpha = if (isDark) 0.60f else 0.24f)
+    )
+    .clip(shape)
+    .background(baseColor)
+    .drawBehind {
+        val w = size.width
+        val h = size.height
+        val minDim = minOf(w, h)
+        val radiusPx = (cornerRadius?.toPx() ?: (minDim * 0.5f)).coerceAtMost(minDim * 0.5f)
+
+        // 1. Convex 3D dome shading: sunlit top-left curving down to deeper liquid rim
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = if (isDark) 0.16f else 0.42f),
+                    Color.Transparent,
+                    Color.Black.copy(alpha = if (isDark) 0.28f else 0.11f)
+                ),
+                center = Offset(w * 0.28f, h * 0.22f),
+                radius = maxOf(w, h) * 0.98f
+            )
+        )
+
+        // 2. Bottom refracted caustic glow (light focusing through the lower curve of the droplet)
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = if (isDark) (if (isPressed) 0.20f else 0.14f) else (if (isPressed) 0.44f else 0.34f)),
+                    Color.Transparent
+                ),
+                center = Offset(w * 0.62f, h * 0.94f),
+                radius = minDim * 0.72f
+            )
+        )
+
+        // 3. Soft liquid meniscus rim along outer contour
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = if (isDark) 0.24f else 0.65f),
+                    Color.Black.copy(alpha = if (isDark) 0.26f else 0.10f)
+                )
+            ),
+            cornerRadius = CornerRadius(radiusPx, radiusPx),
+            style = Stroke(width = 1.6.dp.toPx())
+        )
+
+        // 4. Signature top-left water-drop specular catchlight oval + tiny sparkle dot
+        val spotW = (minDim * 0.25f).coerceIn(10.dp.toPx(), 20.dp.toPx())
+        val spotH = (minDim * 0.105f).coerceIn(4.5.dp.toPx(), 8.5.dp.toPx())
+        val spotCenter = Offset(x = w * 0.22f, y = h * 0.17f)
+        val highlightAlpha = if (isDark) (if (isPressed) 0.56f else 0.44f) else (if (isPressed) 0.92f else 0.84f)
+
+        rotate(degrees = -26f, pivot = spotCenter) {
+            drawOval(
+                color = Color.White.copy(alpha = highlightAlpha),
+                topLeft = Offset(spotCenter.x - spotW / 2f, spotCenter.y - spotH / 2f),
+                size = Size(spotW, spotH)
+            )
+        }
+
+        val dotRadius = (minDim * 0.030f).coerceIn(1.8.dp.toPx(), 3.2.dp.toPx())
+        drawCircle(
+            color = Color.White.copy(alpha = highlightAlpha * 0.88f),
+            radius = dotRadius,
+            center = Offset(
+                x = spotCenter.x + spotW * 0.66f,
+                y = spotCenter.y - spotH * 0.40f
+            )
+        )
+    }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -88,7 +175,7 @@ fun CalculatorKeyButton(
     LaunchedEffect(isPressed) {
         if (isPressed) {
             bounceScale.animateTo(
-                targetValue = 0.88f,
+                targetValue = 0.89f,
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioNoBouncy,
                     stiffness = Spring.StiffnessHigh
@@ -106,36 +193,15 @@ fun CalculatorKeyButton(
     }
 
     val cornerRadius by animateDpAsState(
-        targetValue = if (isPressed) 16.dp else 26.dp,
+        targetValue = if (isPressed) 20.dp else 30.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
         ),
-        label = "key_corner"
+        label = "waterdrop_corner"
     )
 
     val shape = RoundedCornerShape(cornerRadius)
-    val isDark = colors.isDark
-    val baseGlassBrush = remember(backgroundColor, isDark, isPressed) {
-        val topAlpha = if (isDark) (if (isPressed) 0.90f else 0.82f) else (if (isPressed) 0.92f else 0.86f)
-        val bottomAlpha = if (isDark) (if (isPressed) 0.74f else 0.66f) else (if (isPressed) 0.78f else 0.70f)
-        Brush.verticalGradient(
-            colors = listOf(
-                backgroundColor.copy(alpha = topAlpha),
-                backgroundColor.copy(alpha = bottomAlpha)
-            )
-        )
-    }
-    val glassBorderBrush = remember(isDark, isPressed) {
-        val topBorderAlpha = if (isDark) (if (isPressed) 0.52f else 0.40f) else (if (isPressed) 0.95f else 0.85f)
-        val bottomBorderAlpha = if (isDark) 0.10f else 0.28f
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = topBorderAlpha),
-                Color.White.copy(alpha = bottomBorderAlpha)
-            )
-        )
-    }
 
     Box(
         modifier = modifier
@@ -147,45 +213,12 @@ fun CalculatorKeyButton(
                 scaleX = s
                 scaleY = s
             }
-            .shadow(
-                elevation = if (isPressed) 1.dp else 5.dp,
+            .waterDropSurface(
+                baseColor = backgroundColor,
                 shape = shape,
-                ambientColor = backgroundColor.copy(alpha = 0.35f),
-                spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.16f)
-            )
-            .clip(shape)
-            .background(brush = baseGlassBrush)
-            .drawBehind {
-                // Top frosted glass specular sheen
-                val sheenTopAlpha = if (isDark) (if (isPressed) 0.22f else 0.14f) else (if (isPressed) 0.48f else 0.34f)
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = sheenTopAlpha),
-                            Color.White.copy(alpha = 0.02f),
-                            Color.Transparent
-                        ),
-                        startY = 0f,
-                        endY = size.height * 0.56f
-                    ),
-                    size = Size(size.width, size.height * 0.56f)
-                )
-                // Diagonal glass highlight
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (isDark) 0.10f else 0.24f),
-                            Color.Transparent
-                        ),
-                        start = Offset.Zero,
-                        end = Offset(size.width * 0.75f, size.height * 0.75f)
-                    )
-                )
-            }
-            .border(
-                width = 1.2.dp,
-                brush = glassBorderBrush,
-                shape = shape
+                isDark = colors.isDark,
+                isPressed = isPressed,
+                cornerRadius = cornerRadius
             )
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -201,7 +234,7 @@ fun CalculatorKeyButton(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     scope.launch {
                         if (bounceScale.value > 0.94f) {
-                            bounceScale.snapTo(0.88f)
+                            bounceScale.snapTo(0.89f)
                             bounceScale.animateTo(
                                 targetValue = 1f,
                                 animationSpec = spring(

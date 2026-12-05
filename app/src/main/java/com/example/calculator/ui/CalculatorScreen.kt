@@ -24,10 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -191,35 +187,7 @@ private fun CalculatorKeypad(
     viewModel: CalculatorViewModel,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalCalculatorColors.current
     val paddedModifier = modifier
-        .drawBehind {
-            val glowAlpha = if (colors.isDark) 0.12f else 0.22f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        colors.divideKeyBackground.copy(alpha = glowAlpha),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.20f, size.height * 0.25f),
-                    radius = size.maxDimension * 0.65f
-                ),
-                radius = size.maxDimension * 0.65f,
-                center = Offset(size.width * 0.20f, size.height * 0.25f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        colors.equalsKeyBackground.copy(alpha = glowAlpha),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.82f, size.height * 0.80f),
-                    radius = size.maxDimension * 0.60f
-                ),
-                radius = size.maxDimension * 0.60f,
-                center = Offset(size.width * 0.82f, size.height * 0.80f)
-            )
-        }
         .windowInsetsPadding(WindowInsets.navigationBars)
         .padding(horizontal = 14.dp, vertical = 14.dp)
 

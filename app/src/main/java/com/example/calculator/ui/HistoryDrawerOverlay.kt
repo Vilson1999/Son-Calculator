@@ -1,6 +1,8 @@
 package com.example.calculator.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,26 +27,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.calculator.HistoryEntry
 import com.example.ui.theme.LocalCalculatorColors
+import com.example.ui.theme.LocalCalculatorTypography
 
 @Composable
 fun HistoryDrawerOverlay(
@@ -67,6 +66,7 @@ fun HistoryDrawerOverlay(
     if (revealProgress <= 0.005f && !isOpen) return
 
     val colors = LocalCalculatorColors.current
+    val typography = LocalCalculatorTypography.current
 
     BackHandler(enabled = isOpen) {
         onClose()
@@ -89,19 +89,19 @@ fun HistoryDrawerOverlay(
         val panelHeightFraction = 0.86f
         val maxOffset = (containerHeightPx * panelHeightFraction).coerceAtLeast(1f)
         val translationY = -(1f - revealProgress.coerceIn(0f, 1f)) * maxOffset
+        val sheetShape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
 
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxSize(panelHeightFraction)
                 .graphicsLayer {
                     this.translationY = translationY
                 }
-                .testTag("history_drawer"),
-            color = colors.historySheetSurface,
-            shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp),
-            tonalElevation = 6.dp,
-            shadowElevation = 12.dp
+                .shadow(elevation = 12.dp, shape = sheetShape)
+                .clip(sheetShape)
+                .background(colors.historySheetSurface)
+                .testTag("history_drawer")
         ) {
             Column(
                 modifier = Modifier
@@ -117,52 +117,65 @@ fun HistoryDrawerOverlay(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_history),
-                            contentDescription = null,
-                            tint = colors.operatorKeyContent,
+                        Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(colors.operatorKeyBackground)
-                                .padding(8.dp)
-                                .size(22.dp)
-                        )
+                                .padding(8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_history),
+                                contentDescription = null,
+                                colorFilter = ColorFilter.tint(colors.operatorKeyContent),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(
+                        BasicText(
                             text = stringResource(R.string.history_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = colors.resultText
+                            style = typography.titleLarge.copy(color = colors.resultText)
                         )
                     }
 
                     if (history.isNotEmpty()) {
-                        FilledTonalButton(
-                            onClick = onClearHistory,
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = colors.utilityKeyBackground,
-                                contentColor = colors.utilityKeyContent
-                            ),
-                            shape = RoundedCornerShape(16.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        Row(
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("clear_history_button")
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.utilityKeyBackground)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = LocalIndication.current,
+                                    role = Role.Button,
+                                    onClick = onClearHistory
+                                )
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                                .testTag("clear_history_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
-                            Icon(
+                            Image(
                                 painter = painterResource(R.drawable.ic_delete_outline),
                                 contentDescription = stringResource(R.string.history_clear_cd),
+                                colorFilter = ColorFilter.tint(colors.utilityKeyContent),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(
+                            BasicText(
                                 text = stringResource(R.string.history_clear),
-                                style = MaterialTheme.typography.labelLarge
+                                style = typography.labelLarge.copy(color = colors.utilityKeyContent)
                             )
                         }
                     }
                 }
 
-                HorizontalDivider(color = colors.dividerSubtle.copy(alpha = 0.7f))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.dividerSubtle.copy(alpha = 0.7f))
+                )
 
                 // History list or empty state
                 if (history.isEmpty()) {
@@ -177,33 +190,35 @@ fun HistoryDrawerOverlay(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Surface(
-                                color = colors.operatorKeyBackground.copy(alpha = 0.65f),
-                                shape = CircleShape,
-                                modifier = Modifier.size(64.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.operatorKeyBackground.copy(alpha = 0.65f)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_history),
-                                        contentDescription = null,
-                                        tint = colors.operatorKeyContent,
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                }
+                                Image(
+                                    painter = painterResource(R.drawable.ic_history),
+                                    contentDescription = null,
+                                    colorFilter = ColorFilter.tint(colors.operatorKeyContent),
+                                    modifier = Modifier.size(30.dp)
+                                )
                             }
                             Spacer(modifier = Modifier.height(16.dp))
-                            Text(
+                            BasicText(
                                 text = stringResource(R.string.history_empty_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.resultText,
-                                textAlign = TextAlign.Center
+                                style = typography.titleMedium.copy(
+                                    color = colors.resultText,
+                                    textAlign = TextAlign.Center
+                                )
                             )
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text(
+                            BasicText(
                                 text = stringResource(R.string.history_empty_subtitle),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.historySubtitle,
-                                textAlign = TextAlign.Center
+                                style = typography.bodyMedium.copy(
+                                    color = colors.historySubtitle,
+                                    textAlign = TextAlign.Center
+                                )
                             )
                         }
                     }
@@ -219,14 +234,18 @@ fun HistoryDrawerOverlay(
                             items = history,
                             key = { _, item -> item.id }
                         ) { index, entry ->
-                            Surface(
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(20.dp))
-                                    .clickable { onSelectEntry(entry) }
-                                    .testTag("history_item_$index"),
-                                color = colors.historyItemSurface,
-                                shape = RoundedCornerShape(20.dp)
+                                    .background(colors.historyItemSurface)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = LocalIndication.current,
+                                        role = Role.Button,
+                                        onClick = { onSelectEntry(entry) }
+                                    )
+                                    .testTag("history_item_$index")
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -234,24 +253,25 @@ fun HistoryDrawerOverlay(
                                         .padding(horizontal = 18.dp, vertical = 14.dp),
                                     horizontalAlignment = Alignment.End
                                 ) {
-                                    Text(
+                                    BasicText(
                                         text = entry.expression,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = colors.historySubtitle,
+                                        style = typography.bodyLarge.copy(
+                                            color = colors.historySubtitle,
+                                            textAlign = TextAlign.End
+                                        ),
                                         maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                        textAlign = TextAlign.End
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
+                                    BasicText(
                                         text = "= ${entry.result}",
-                                        style = MaterialTheme.typography.headlineMedium.copy(
-                                            fontWeight = FontWeight.Bold
+                                        style = typography.headlineMedium.copy(
+                                            color = colors.resultText,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.End
                                         ),
-                                        color = colors.resultText,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        textAlign = TextAlign.End
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -279,25 +299,33 @@ fun HistoryDrawerOverlay(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconButton(
-                            onClick = onClose,
+                        Box(
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("close_history_button")
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(CircleShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = LocalIndication.current,
+                                    role = Role.Button,
+                                    onClick = onClose
+                                )
+                                .testTag("close_history_button"),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
+                            Image(
                                 painter = painterResource(R.drawable.ic_chevron_up),
                                 contentDescription = stringResource(R.string.history_close_cd),
-                                tint = colors.historySubtitle
+                                colorFilter = ColorFilter.tint(colors.historySubtitle),
+                                modifier = Modifier.size(24.dp)
                             )
                         }
-                        Surface(
-                            color = colors.historySubtitle.copy(alpha = 0.35f),
-                            shape = CircleShape,
+                        Box(
                             modifier = Modifier
                                 .width(40.dp)
                                 .height(4.dp)
-                        ) {}
+                                .clip(CircleShape)
+                                .background(colors.historySubtitle.copy(alpha = 0.35f))
+                        )
                         Spacer(modifier = Modifier.height(6.dp))
                     }
                 }

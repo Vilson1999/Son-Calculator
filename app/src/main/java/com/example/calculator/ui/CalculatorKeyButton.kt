@@ -6,18 +6,17 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.LocalCalculatorTypography
 import kotlinx.coroutines.launch
 
 enum class ArithmeticSymbol {
@@ -70,6 +71,7 @@ fun CalculatorKeyButton(
     fontSize: TextUnit = 34.sp,
     fontWeight: FontWeight = FontWeight.Bold
 ) {
+    val typography = LocalCalculatorTypography.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
@@ -109,7 +111,7 @@ fun CalculatorKeyButton(
 
     Box(
         modifier = modifier
-            .minimumInteractiveComponentSize()
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .testTag(testTag)
             .semantics { contentDescription = contentDescriptionText }
             .graphicsLayer {
@@ -157,18 +159,18 @@ fun CalculatorKeyButton(
                 )
             }
             iconPainter != null -> {
-                Icon(
+                Image(
                     painter = iconPainter,
                     contentDescription = null,
-                    tint = contentColor,
+                    colorFilter = ColorFilter.tint(contentColor),
                     modifier = Modifier.size(iconSize)
                 )
             }
             else -> {
-                Text(
+                BasicText(
                     text = label,
-                    color = contentColor,
-                    style = MaterialTheme.typography.headlineMedium.copy(
+                    style = typography.headlineMedium.copy(
+                        color = contentColor,
                         fontFamily = FontFamily.SansSerif,
                         fontSize = fontSize,
                         fontWeight = fontWeight,

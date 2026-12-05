@@ -99,8 +99,6 @@ jobs:
           cp "$APK_DIR/app-armeabi-v7a-release.apk" "release-apks/${APP_NAME}-${VERSION_NAME}-Arm.apk"
           cp "$APK_DIR/app-universal-release.apk" "release-apks/${APP_NAME}-${VERSION_NAME}-Universal.apk"
 
-          (cd release-apks && zip -9 "${APP_NAME}-${VERSION_NAME}-APKs.zip" *.apk && sha256sum *.apk *.zip > SHA256SUMS.txt)
-
           if [ -n "${{ inputs.release_tag }}" ]; then
             TAG="${{ inputs.release_tag }}"
           elif [[ "${{ github.ref }}" == refs/tags/cal-h-* ]]; then
@@ -120,7 +118,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Cal-h-${{ steps.build_apks.outputs.version }}-APKs
-          path: release-apks/
+          path: release-apks/*.apk
 
       - name: Publish Cal h GitHub Release
         if: github.event_name != 'workflow_dispatch' || inputs.create_release
@@ -129,7 +127,6 @@ jobs:
           tag_name: ${{ steps.build_apks.outputs.tag }}
           name: Cal h ${{ steps.build_apks.outputs.version }}
           generate_release_notes: true
+          make_latest: true
           files: |
             release-apks/*.apk
-            release-apks/*.zip
-            release-apks/SHA256SUMS.txt

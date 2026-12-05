@@ -1,14 +1,22 @@
 package com.example.ui.theme
 
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.invalidateDraw
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 @Immutable
 data class CalculatorColors(
@@ -76,37 +84,45 @@ private val DarkCalcColors = CalculatorColors(
 
 val LocalCalculatorColors = staticCompositionLocalOf { LightCalcColors }
 
-private val LightM3ColorScheme = lightColorScheme(
-    primary = FixedOperatorKeyContent,
-    onPrimary = FixedOperatorKeyBackground,
-    primaryContainer = FixedOperatorKeyBackground,
-    onPrimaryContainer = FixedOperatorKeyContent,
-    secondaryContainer = FixedEqualsKeyBackground,
-    onSecondaryContainer = FixedEqualsKeyContent,
-    background = LightScreenBackground,
-    onBackground = LightResultText,
-    surface = LightHistorySheetSurface,
-    onSurface = LightResultText,
-    surfaceVariant = LightDisplaySurfaceBottom,
-    onSurfaceVariant = LightHistorySubtitle,
-    error = LightErrorText
-)
+private object SubtlePressIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode {
+        return SubtlePressIndicationNode(interactionSource)
+    }
 
-private val DarkM3ColorScheme = darkColorScheme(
-    primary = FixedOperatorKeyBackground,
-    onPrimary = FixedOperatorKeyContent,
-    primaryContainer = FixedOperatorKeyBackground,
-    onPrimaryContainer = FixedOperatorKeyContent,
-    secondaryContainer = FixedEqualsKeyBackground,
-    onSecondaryContainer = FixedEqualsKeyContent,
-    background = DarkScreenBackground,
-    onBackground = DarkResultText,
-    surface = DarkHistorySheetSurface,
-    onSurface = DarkResultText,
-    surfaceVariant = DarkDisplaySurfaceTop,
-    onSurfaceVariant = DarkHistorySubtitle,
-    error = DarkErrorText
-)
+    override fun hashCode(): Int = -1
+    override fun equals(other: Any?): Boolean = other === this
+}
+
+private class SubtlePressIndicationNode(
+    private val interactionSource: InteractionSource
+) : Modifier.Node(), DrawModifierNode {
+    private var isPressed = false
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            var pressCount = 0
+            interactionSource.interactions.collectLatest { interaction ->
+                when (interaction) {
+                    is PressInteraction.Press -> pressCount++
+                    is PressInteraction.Release,
+                    is PressInteraction.Cancel -> pressCount = (pressCount - 1).coerceAtLeast(0)
+                }
+                val pressed = pressCount > 0
+                if (isPressed != pressed) {
+                    isPressed = pressed
+                    invalidateDraw()
+                }
+            }
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        if (isPressed) {
+            drawRect(color = Color.Black.copy(alpha = 0.08f), size = size)
+        }
+    }
+}
 
 @Composable
 fun CalculatorTheme(
@@ -114,13 +130,11 @@ fun CalculatorTheme(
     content: @Composable () -> Unit
 ) {
     val calcColors = if (darkTheme) DarkCalcColors else LightCalcColors
-    val m3Colors = if (darkTheme) DarkM3ColorScheme else LightM3ColorScheme
 
-    CompositionLocalProvider(LocalCalculatorColors provides calcColors) {
-        MaterialTheme(
-            colorScheme = m3Colors,
-            typography = CalculatorTypography,
-            content = content
-        )
-    }
+    CompositionLocalProvider(
+        LocalCalculatorColors provides calcColors,
+        LocalCalculatorTypography provides CalculatorTypography,
+        LocalIndication provides SubtlePressIndication,
+        content = content
+    )
 }

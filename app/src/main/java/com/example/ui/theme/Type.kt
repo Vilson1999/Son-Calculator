@@ -1,6 +1,7 @@
 package com.example.ui.theme
 
-import androidx.compose.material3.Typography
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -15,7 +16,20 @@ val PlusJakartaSansFontFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Bold)
 )
 
-val CalculatorTypography = Typography(
+@Immutable
+data class AppTypography(
+    val displayLarge: TextStyle,
+    val displayMedium: TextStyle,
+    val headlineMedium: TextStyle,
+    val titleLarge: TextStyle,
+    val titleMedium: TextStyle,
+    val bodyLarge: TextStyle,
+    val bodyMedium: TextStyle,
+    val labelLarge: TextStyle,
+    val labelMedium: TextStyle
+)
+
+val CalculatorTypography = AppTypography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
@@ -78,3 +92,5 @@ val CalculatorTypography = Typography(
         lineHeight = 16.sp
     )
 )
+
+val LocalCalculatorTypography = staticCompositionLocalOf { CalculatorTypography }

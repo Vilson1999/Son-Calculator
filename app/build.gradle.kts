@@ -92,11 +92,21 @@ android {
     localeFilters += listOf("en")
   }
   packaging {
+    dex {
+      useLegacyPackaging = true
+    }
+    jniLibs {
+      useLegacyPackaging = true
+    }
     resources {
       excludes += listOf(
         "/META-INF/{AL2.0,LGPL2.1}",
         "META-INF/*.version",
         "META-INF/versions/**",
+        "META-INF/com/android/build/gradle/app-metadata.properties",
+        "META-INF/version-control-info.textproto",
+        "**/*.kotlin_builtins",
+        "**/*.kotlin_module",
         "DebugProbesKt.bin",
         "kotlin-tooling-metadata.json"
       )
@@ -130,7 +140,8 @@ dependencies {
   // implementation(libs.androidx.camera.view)
   // implementation(libs.androidx.compose.material.icons.core)
   // implementation(libs.androidx.compose.material.icons.extended)
-  implementation(libs.androidx.compose.material3)
+  // implementation(libs.androidx.compose.material3)
+  implementation(libs.androidx.compose.foundation)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)
   // implementation(libs.androidx.compose.ui.tooling.preview)

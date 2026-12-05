@@ -8,6 +8,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,11 +29,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +44,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.calculator.CalculatorUiState
 import com.example.ui.theme.LocalCalculatorColors
+import com.example.ui.theme.LocalCalculatorTypography
 
 @Composable
 fun CalculatorDisplay(
@@ -69,6 +70,7 @@ fun CalculatorDisplay(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalCalculatorColors.current
+    val typography = LocalCalculatorTypography.current
     val expressionScrollState = rememberScrollState()
     var expressionLineCount by remember { mutableIntStateOf(1) }
 
@@ -105,9 +107,12 @@ fun CalculatorDisplay(
         }
     }
 
-    Surface(
+    val displayShape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
+
+    Box(
         modifier = modifier
-            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+            .clip(displayShape)
+            .background(colors.displaySurfaceBottom)
             .pointerInput(Unit) {
                 var totalDelta = 0f
                 detectVerticalDragGestures(
@@ -126,9 +131,7 @@ fun CalculatorDisplay(
                         onVerticalDragEnd(0f)
                     }
                 )
-            },
-        color = colors.displaySurfaceBottom,
-        shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
+            }
     ) {
         Column(
             modifier = Modifier
@@ -163,13 +166,13 @@ fun CalculatorDisplay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Surface(
-                        color = colors.historySubtitle.copy(alpha = 0.35f),
-                        shape = CircleShape,
+                    Box(
                         modifier = Modifier
                             .width(36.dp)
                             .height(4.dp)
-                    ) {}
+                            .clip(CircleShape)
+                            .background(colors.historySubtitle.copy(alpha = 0.35f))
+                    )
                 }
 
                 if (showHomeHistory) {
@@ -181,23 +184,23 @@ fun CalculatorDisplay(
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
+                            Image(
                                 painter = painterResource(R.drawable.ic_chevron_down),
                                 contentDescription = null,
-                                tint = colors.historySubtitle.copy(alpha = 0.7f),
+                                colorFilter = ColorFilter.tint(colors.historySubtitle.copy(alpha = 0.7f)),
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(
+                            BasicText(
                                 text = stringResource(R.string.history_open_hint),
-                                style = MaterialTheme.typography.bodyMedium.copy(
+                                style = typography.bodyMedium.copy(
+                                    color = colors.historySubtitle.copy(alpha = 0.7f),
                                     fontSize = 24.sp,
-                                    lineHeight = 28.sp
+                                    lineHeight = 28.sp,
+                                    textAlign = TextAlign.End
                                 ),
-                                color = colors.historySubtitle.copy(alpha = 0.7f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.End,
                                 modifier = Modifier
                                     .weight(1f, fill = false)
                                     .testTag("last_history_subtitle")
@@ -211,28 +214,28 @@ fun CalculatorDisplay(
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
+                            BasicText(
                                 text = latestHistory.expression,
-                                style = MaterialTheme.typography.bodyMedium.copy(
+                                style = typography.bodyMedium.copy(
+                                    color = colors.historySubtitle.copy(alpha = 0.85f),
                                     fontSize = 26.sp,
-                                    lineHeight = 30.sp
+                                    lineHeight = 30.sp,
+                                    textAlign = TextAlign.End
                                 ),
-                                color = colors.historySubtitle.copy(alpha = 0.85f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.End,
                                 modifier = Modifier
                                     .weight(1f, fill = false)
                                     .testTag("recent_history_expression")
                             )
-                            Text(
+                            BasicText(
                                 text = " = ${latestHistory.result}",
-                                style = MaterialTheme.typography.bodyMedium.copy(
+                                style = typography.bodyMedium.copy(
+                                    color = colors.historySubtitle,
                                     fontSize = 26.sp,
                                     lineHeight = 30.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
-                                color = colors.historySubtitle,
                                 maxLines = 1,
                                 softWrap = false,
                                 modifier = Modifier.testTag("recent_history_result")
@@ -251,20 +254,20 @@ fun CalculatorDisplay(
                         state = expressionScrollState,
                         enabled = expressionScrollState.maxValue > 0
                     ),
-                contentAlignment = BiasAlignment(horizontalBias = 1f, verticalBias = 0.55f)
+                contentAlignment = BiasAlignment(horizontalBias = 1f, verticalBias = 0.80f)
             ) {
-                Text(
+                BasicText(
                     text = uiState.formattedExpression,
-                    style = MaterialTheme.typography.displayMedium.copy(
+                    style = typography.displayMedium.copy(
+                        color = colors.expressionText,
                         fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.Bold,
                         fontSize = expressionFontSize,
-                        lineHeight = 44.sp
+                        lineHeight = 44.sp,
+                        textAlign = TextAlign.End
                     ),
-                    color = colors.expressionText,
                     softWrap = true,
                     maxLines = Int.MAX_VALUE,
-                    textAlign = TextAlign.End,
                     onTextLayout = { layoutResult ->
                         if (expressionLineCount != layoutResult.lineCount) {
                             expressionLineCount = layoutResult.lineCount
@@ -298,29 +301,29 @@ fun CalculatorDisplay(
                     label = "result_anim"
                 ) { target ->
                     if (uiState.isError) {
-                        Text(
+                        BasicText(
                             text = target,
-                            style = MaterialTheme.typography.headlineMedium.copy(
+                            style = typography.headlineMedium.copy(
+                                color = colors.errorText,
                                 fontSize = 26.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.End
                             ),
-                            color = colors.errorText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.End,
                             modifier = Modifier.testTag("result_display")
                         )
                     } else {
-                        Text(
+                        BasicText(
                             text = target,
-                            style = MaterialTheme.typography.displayLarge.copy(
+                            style = typography.displayLarge.copy(
+                                color = colors.resultText,
                                 fontSize = resultFontSize,
-                                lineHeight = resultFontSize * 1.1f
+                                lineHeight = resultFontSize * 1.1f,
+                                textAlign = TextAlign.End
                             ),
-                            color = colors.resultText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.End,
                             modifier = Modifier.testTag("result_display")
                         )
                     }

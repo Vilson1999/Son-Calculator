@@ -1,0 +1,6 @@
+{
+  "name": "Calculator",
+  "description": "A fast, lightweight Material Design calculator for basic arithmetic with swipe-down calculation history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

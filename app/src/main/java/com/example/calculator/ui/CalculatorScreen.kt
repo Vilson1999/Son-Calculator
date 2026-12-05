@@ -1,0 +1,339 @@
+package com.example.calculator.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
+import com.example.calculator.CalculatorViewModel
+import com.example.ui.theme.LocalCalculatorColors
+import kotlinx.coroutines.launch
+
+@Composable
+fun CalculatorScreen(
+    viewModel: CalculatorViewModel,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val colors = LocalCalculatorColors.current
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+
+    var containerHeightPx by remember { mutableFloatStateOf(1800f) }
+    val drawerReveal = remember { Animatable(0f) }
+
+    LaunchedEffect(uiState.isHistoryOpen) {
+        val target = if (uiState.isHistoryOpen) 1f else 0f
+        drawerReveal.animateTo(
+            targetValue = target,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        )
+    }
+
+    val openDragThresholdPx = with(density) { 64.dp.toPx() }
+    val maxPullDistancePx = (containerHeightPx * 0.72f).coerceAtLeast(300f)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.screenBackground)
+            .onSizeChanged { size ->
+                if (size.height > 0) {
+                    containerHeightPx = size.height.toFloat()
+                }
+            }
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isLandscapeCompactHeight = maxWidth > maxHeight && maxHeight < 520.dp
+
+            if (isLandscapeCompactHeight) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    CalculatorDisplay(
+                        uiState = uiState,
+                        onOpenHistoryClick = { viewModel.openHistory() },
+                        onVerticalDragStart = { },
+                        onVerticalDrag = { delta ->
+                            if (delta > 0f || drawerReveal.value > 0f) {
+                                scope.launch {
+                                    val next = (drawerReveal.value + delta / maxPullDistancePx).coerceIn(0f, 1f)
+                                    drawerReveal.snapTo(next)
+                                }
+                            }
+                        },
+                        onVerticalDragEnd = { totalDelta ->
+                            if (totalDelta > openDragThresholdPx || drawerReveal.value > 0.28f) {
+                                viewModel.openHistory()
+                            } else {
+                                scope.launch {
+                                    drawerReveal.animateTo(0f, spring())
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+
+                    CalculatorKeypad(
+                        viewModel = viewModel,
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .fillMaxHeight()
+                    )
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // TOP HALF: Calculation Display (4 recent history lines above, expression middle, large result bottom)
+                    CalculatorDisplay(
+                        uiState = uiState,
+                        onOpenHistoryClick = { viewModel.openHistory() },
+                        onVerticalDragStart = { },
+                        onVerticalDrag = { delta ->
+                            if (delta > 0f || drawerReveal.value > 0f) {
+                                scope.launch {
+                                    val next = (drawerReveal.value + delta / maxPullDistancePx).coerceIn(0f, 1f)
+                                    drawerReveal.snapTo(next)
+                                }
+                            }
+                        },
+                        onVerticalDragEnd = { totalDelta ->
+                            if (totalDelta > openDragThresholdPx || drawerReveal.value > 0.25f) {
+                                viewModel.openHistory()
+                            } else {
+                                scope.launch {
+                                    drawerReveal.animateTo(0f, spring())
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+
+                    // BOTTOM HALF: Basic Arithmetic Keypad
+                    CalculatorKeypad(
+                        viewModel = viewModel,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+                }
+            }
+        }
+
+        HistoryDrawerOverlay(
+            isOpen = uiState.isHistoryOpen,
+            revealProgress = drawerReveal.value,
+            history = uiState.history,
+            containerHeightPx = containerHeightPx,
+            onClose = { viewModel.closeHistory() },
+            onClearHistory = { viewModel.clearHistory() },
+            onSelectEntry = { entry -> viewModel.useHistoryEntry(entry) },
+            onSwipeUpDelta = { delta ->
+                if (delta < 0f || drawerReveal.value < 1f) {
+                    scope.launch {
+                        val next = (drawerReveal.value + delta / maxPullDistancePx).coerceIn(0f, 1f)
+                        drawerReveal.snapTo(next)
+                    }
+                }
+            },
+            onSwipeUpEnd = { totalDelta ->
+                if (totalDelta < -openDragThresholdPx || drawerReveal.value < 0.72f) {
+                    viewModel.closeHistory()
+                } else {
+                    scope.launch {
+                        drawerReveal.animateTo(1f, spring())
+                    }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun CalculatorKeypad(
+    viewModel: CalculatorViewModel,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalCalculatorColors.current
+    val keySpacing = 10.dp
+
+    Column(
+        modifier = modifier
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(keySpacing)
+    ) {
+        // Row 1: Bold arithmetic operators (÷, ×, −, +)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(keySpacing)
+        ) {
+            OperatorKey("÷", ArithmeticSymbol.DIVIDE, "key_divide", stringResource(R.string.key_divide_cd), { viewModel.onOperator('÷') }, Modifier.weight(1f).fillMaxHeight())
+            OperatorKey("×", ArithmeticSymbol.MULTIPLY, "key_multiply", stringResource(R.string.key_multiply_cd), { viewModel.onOperator('×') }, Modifier.weight(1f).fillMaxHeight())
+            OperatorKey("−", ArithmeticSymbol.SUBTRACT, "key_subtract", stringResource(R.string.key_subtract_cd), { viewModel.onOperator('−') }, Modifier.weight(1f).fillMaxHeight())
+            OperatorKey("+", ArithmeticSymbol.ADD, "key_add", stringResource(R.string.key_add_cd), { viewModel.onOperator('+') }, Modifier.weight(1f).fillMaxHeight())
+        }
+
+        // Row 2: 7, 8, 9 (bold numbers, equal height to symbols)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(keySpacing)
+        ) {
+            DigitKey("7", viewModel, Modifier.weight(1f).fillMaxHeight())
+            DigitKey("8", viewModel, Modifier.weight(1f).fillMaxHeight())
+            DigitKey("9", viewModel, Modifier.weight(1f).fillMaxHeight())
+        }
+
+        // Row 3: 4, 5, 6
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(keySpacing)
+        ) {
+            DigitKey("4", viewModel, Modifier.weight(1f).fillMaxHeight())
+            DigitKey("5", viewModel, Modifier.weight(1f).fillMaxHeight())
+            DigitKey("6", viewModel, Modifier.weight(1f).fillMaxHeight())
+        }
+
+        // Row 4: 1, 2, 3
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(keySpacing)
+        ) {
+            DigitKey("1", viewModel, Modifier.weight(1f).fillMaxHeight())
+            DigitKey("2", viewModel, Modifier.weight(1f).fillMaxHeight())
+            DigitKey("3", viewModel, Modifier.weight(1f).fillMaxHeight())
+        }
+
+        // Row 5: Decimal (.), 0, Cut (⌫), Light Green Equal (=)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(keySpacing)
+        ) {
+            CalculatorKeyButton(
+                label = ".",
+                backgroundColor = colors.numberKeyBackground,
+                contentColor = colors.numberKeyContent,
+                testTag = "key_decimal",
+                contentDescriptionText = stringResource(R.string.key_decimal_cd),
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold,
+                onClick = { viewModel.onDecimal() },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            )
+            DigitKey("0", viewModel, Modifier.weight(1f).fillMaxHeight())
+            CalculatorKeyButton(
+                label = "",
+                icon = Icons.AutoMirrored.Filled.Backspace,
+                iconSize = 34.dp,
+                backgroundColor = colors.utilityKeyBackground,
+                contentColor = colors.utilityKeyContent,
+                testTag = "key_backspace",
+                contentDescriptionText = stringResource(R.string.key_backspace_cd),
+                onClick = { viewModel.onBackspace() },
+                onLongClick = { viewModel.onClear() },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            )
+            CalculatorKeyButton(
+                label = "=",
+                symbol = ArithmeticSymbol.EQUALS,
+                backgroundColor = colors.equalsKeyBackground,
+                contentColor = colors.equalsKeyContent,
+                testTag = "key_equals",
+                contentDescriptionText = stringResource(R.string.key_equals_cd),
+                onClick = { viewModel.onEquals() },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            )
+        }
+    }
+}
+
+@Composable
+private fun OperatorKey(
+    label: String,
+    symbol: ArithmeticSymbol,
+    testTag: String,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalCalculatorColors.current
+    CalculatorKeyButton(
+        label = label,
+        symbol = symbol,
+        backgroundColor = colors.operatorKeyBackground,
+        contentColor = colors.operatorKeyContent,
+        testTag = testTag,
+        contentDescriptionText = contentDescription,
+        onClick = onClick,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun DigitKey(
+    digit: String,
+    viewModel: CalculatorViewModel,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalCalculatorColors.current
+    CalculatorKeyButton(
+        label = digit,
+        backgroundColor = colors.numberKeyBackground,
+        contentColor = colors.numberKeyContent,
+        testTag = "key_$digit",
+        contentDescriptionText = digit,
+        fontSize = 34.sp,
+        fontWeight = FontWeight.Bold,
+        onClick = { viewModel.onDigit(digit.first()) },
+        modifier = modifier
+    )
+}

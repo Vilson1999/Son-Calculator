@@ -4,14 +4,26 @@ import androidx.compose.ui.graphics.Color
 
 // Fixed Button & Icon Palette (same dark-on-light / light-on-lightest style across themes):
 // - Numbers: lighter slate on lightest pure white background
-// - Operators (+, −, ×, ÷): same unified dark ink on light sky background
+// - Operators (+, −, ×, ÷): distinct light pastel backgrounds with crisp dark ink
 // - Cut button: dark red icon on light red background
 // - Equals button: light green background with dark ink icon
 val FixedNumberKeyBackground = Color(0xFFFFFFFF)    // Litest white
 val FixedNumberKeyContent = Color(0xFF4B586B)       // Lite slate relative to dark symbols
 
-val FixedOperatorKeyBackground = Color(0xFFD1E3FB)  // Unified light sky background
-val FixedOperatorKeyContent = Color(0xFF0D1522)     // Unified dark ink icon
+val FixedOperatorKeyBackground = Color(0xFFD1E3FB)  // Light sky accent (used for history badge)
+val FixedOperatorKeyContent = Color(0xFF0D254A)     // Deep navy ink
+
+val FixedDivideKeyBackground = Color(0xFFD1E3FB)    // Light sky blue (÷)
+val FixedDivideKeyContent = Color(0xFF0D254A)
+
+val FixedMultiplyKeyBackground = Color(0xFFE3D7FF)  // Light lavender (×)
+val FixedMultiplyKeyContent = Color(0xFF23124C)
+
+val FixedSubtractKeyBackground = Color(0xFFFFE2B5)  // Light peach/amber (−)
+val FixedSubtractKeyContent = Color(0xFF472300)
+
+val FixedAddKeyBackground = Color(0xFFC4EFF2)       // Light aqua/cyan (+)
+val FixedAddKeyContent = Color(0xFF06323A)
 
 val FixedEqualsKeyBackground = Color(0xFFB7F0C8)    // Light green
 val FixedEqualsKeyContent = Color(0xFF0A2914)       // Dark ink

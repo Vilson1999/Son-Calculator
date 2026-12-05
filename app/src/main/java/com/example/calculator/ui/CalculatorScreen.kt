@@ -416,11 +416,18 @@ private fun OperatorKey(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalCalculatorColors.current
+    val (backgroundColor, contentColor) = when (symbol) {
+        ArithmeticSymbol.DIVIDE -> colors.divideKeyBackground to colors.divideKeyContent
+        ArithmeticSymbol.MULTIPLY -> colors.multiplyKeyBackground to colors.multiplyKeyContent
+        ArithmeticSymbol.SUBTRACT -> colors.subtractKeyBackground to colors.subtractKeyContent
+        ArithmeticSymbol.ADD -> colors.addKeyBackground to colors.addKeyContent
+        ArithmeticSymbol.EQUALS -> colors.equalsKeyBackground to colors.equalsKeyContent
+    }
     CalculatorKeyButton(
         label = label,
         symbol = symbol,
-        backgroundColor = colors.operatorKeyBackground,
-        contentColor = colors.operatorKeyContent,
+        backgroundColor = backgroundColor,
+        contentColor = contentColor,
         testTag = testTag,
         contentDescriptionText = contentDescription,
         onClick = onClick,

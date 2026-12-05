@@ -1,4 +1,4 @@
-name: Build Cal v Release
+name: Build Cal v & Cal h Release
 
 on:
   push:
@@ -6,8 +6,8 @@ on:
       - main
       - master
     tags:
-      - 'cal-v-*'
       - 'v*'
+      - 'cal-*'
   workflow_dispatch:
     inputs:
       create_release:
@@ -16,7 +16,7 @@ on:
         type: boolean
         default: true
       release_tag:
-        description: 'Release tag (defaults to cal-v-<versionName>)'
+        description: 'Release tag (defaults to v<versionName>)'
         required: false
         type: string
         default: ''
@@ -25,7 +25,7 @@ permissions:
   contents: write
 
 jobs:
-  build-cal-v:
+  build-release:
     runs-on: ubuntu-latest
 
     steps:
@@ -75,36 +75,41 @@ jobs:
               -validity 10000 \
               -storepass "$RAND_PASS" \
               -keypass "$RAND_PASS" \
-              -dname "CN=Cal v,O=Cal v,C=US"
+              -dname "CN=Calculator,O=Calculator,C=US"
             echo "::add-mask::$RAND_PASS"
             echo "store_password=$RAND_PASS" >> "$GITHUB_OUTPUT"
             echo "key_password=$RAND_PASS" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build Cal v Armv7, Arm64, and Universal Release APKs
+      - name: Build Cal v and Cal h Release APKs (Arm, Arm64, Universal)
         id: build_apks
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
           STORE_PASSWORD: ${{ steps.keystore.outputs.store_password }}
           KEY_PASSWORD: ${{ steps.keystore.outputs.key_password }}
         run: |
-          ./gradlew assembleRelease -PappVariant=calV -PenableAbiSplits=true --no-daemon
-
           APK_DIR="app/build/outputs/apk/release"
-          APP_NAME="Cal-v"
           VERSION_NAME=$(grep 'versionName =' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
-
           mkdir -p release-apks
-          cp "$APK_DIR/app-arm64-v8a-release.apk" "release-apks/${APP_NAME}-${VERSION_NAME}-Arm64.apk"
-          cp "$APK_DIR/app-armeabi-v7a-release.apk" "release-apks/${APP_NAME}-${VERSION_NAME}-Arm.apk"
-          cp "$APK_DIR/app-universal-release.apk" "release-apks/${APP_NAME}-${VERSION_NAME}-Universal.apk"
+
+          # Build Cal v (vertical symbols)
+          ./gradlew assembleRelease -PappVariant=calV -PenableAbiSplits=true --no-daemon
+          cp "$APK_DIR/app-arm64-v8a-release.apk" "release-apks/Cal-v-${VERSION_NAME}-Arm64.apk"
+          cp "$APK_DIR/app-armeabi-v7a-release.apk" "release-apks/Cal-v-${VERSION_NAME}-Arm.apk"
+          cp "$APK_DIR/app-universal-release.apk" "release-apks/Cal-v-${VERSION_NAME}-Universal.apk"
+
+          # Build Cal h (horizontal symbols)
+          ./gradlew assembleRelease -PappVariant=calH -PenableAbiSplits=true --no-daemon
+          cp "$APK_DIR/app-arm64-v8a-release.apk" "release-apks/Cal-h-${VERSION_NAME}-Arm64.apk"
+          cp "$APK_DIR/app-armeabi-v7a-release.apk" "release-apks/Cal-h-${VERSION_NAME}-Arm.apk"
+          cp "$APK_DIR/app-universal-release.apk" "release-apks/Cal-h-${VERSION_NAME}-Universal.apk"
 
           if [ -n "${{ inputs.release_tag }}" ]; then
             TAG="${{ inputs.release_tag }}"
-          elif [[ "${{ github.ref }}" == refs/tags/cal-v-* ]]; then
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
             TAG="${GITHUB_REF_NAME}"
           else
-            TAG="cal-v-${VERSION_NAME}"
+            TAG="v${VERSION_NAME}"
           fi
 
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -114,18 +119,19 @@ jobs:
         if: always()
         run: rm -f my-upload-key.jks
 
-      - name: Upload Cal v Build Artifacts
+      - name: Upload Cal v and Cal h Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Cal-v-${{ steps.build_apks.outputs.version }}-APKs
+          name: Cal-v-and-Cal-h-${{ steps.build_apks.outputs.version }}-APKs
           path: release-apks/*.apk
 
-      - name: Publish Cal v GitHub Release
+      - name: Publish Cal v and Cal h GitHub Release
         if: github.event_name != 'workflow_dispatch' || inputs.create_release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.build_apks.outputs.tag }}
-          name: Cal v ${{ steps.build_apks.outputs.version }}
+          name: Cal v & Cal h ${{ steps.build_apks.outputs.version }}
           generate_release_notes: true
+          make_latest: true
           files: |
             release-apks/*.apk

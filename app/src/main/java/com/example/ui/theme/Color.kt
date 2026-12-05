@@ -2,13 +2,16 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Fixed Button & Icon Palette (same dark-on-light / light-on-lightest style across themes):
-// - Numbers: lighter slate on lightest pure white background
+// Button & Icon Palette:
+// - Numbers: pure white in light theme; medium-dark (50% dark) slate in dark theme
 // - Operators (+, −, ×, ÷): distinct light pastel backgrounds with crisp dark ink
 // - Cut button: dark red icon on light red background
 // - Equals button: light green background with dark ink icon
-val FixedNumberKeyBackground = Color(0xFFFFFFFF)    // Litest white
-val FixedNumberKeyContent = Color(0xFF4B586B)       // Lite slate relative to dark symbols
+val FixedNumberKeyBackground = Color(0xFFFFFFFF)    // Light theme white
+val FixedNumberKeyContent = Color(0xFF4B586B)       // Light theme slate text
+
+val DarkNumberKeyBackground = Color(0xFF333C4C)     // Dark theme 50% dark slate
+val DarkNumberKeyContent = Color(0xFFF8FAFC)        // Dark theme crisp light text
 
 val FixedOperatorKeyBackground = Color(0xFFD1E3FB)  // Light sky accent (used for history badge)
 val FixedOperatorKeyContent = Color(0xFF0D254A)     // Deep navy ink

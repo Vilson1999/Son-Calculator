@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 
 @Immutable
 data class CalculatorColors(
+    val isDark: Boolean,
     val screenBackground: Color,
     val displaySurfaceTop: Color,
     val displaySurfaceBottom: Color,
@@ -49,6 +50,7 @@ data class CalculatorColors(
 )
 
 private val LightCalcColors = CalculatorColors(
+    isDark = false,
     screenBackground = LightScreenBackground,
     displaySurfaceTop = LightDisplaySurfaceTop,
     displaySurfaceBottom = LightDisplaySurfaceBottom,
@@ -78,6 +80,7 @@ private val LightCalcColors = CalculatorColors(
 )
 
 private val DarkCalcColors = CalculatorColors(
+    isDark = true,
     screenBackground = DarkScreenBackground,
     displaySurfaceTop = DarkDisplaySurfaceTop,
     displaySurfaceBottom = DarkDisplaySurfaceBottom,

@@ -9,6 +9,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -25,7 +26,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
@@ -43,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.LocalCalculatorColors
 import com.example.ui.theme.LocalCalculatorTypography
 import kotlinx.coroutines.launch
 
@@ -71,6 +77,7 @@ fun CalculatorKeyButton(
     fontSize: TextUnit = 34.sp,
     fontWeight: FontWeight = FontWeight.Bold
 ) {
+    val colors = LocalCalculatorColors.current
     val typography = LocalCalculatorTypography.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -108,6 +115,27 @@ fun CalculatorKeyButton(
     )
 
     val shape = RoundedCornerShape(cornerRadius)
+    val isDark = colors.isDark
+    val baseGlassBrush = remember(backgroundColor, isDark, isPressed) {
+        val topAlpha = if (isDark) (if (isPressed) 0.90f else 0.82f) else (if (isPressed) 0.92f else 0.86f)
+        val bottomAlpha = if (isDark) (if (isPressed) 0.74f else 0.66f) else (if (isPressed) 0.78f else 0.70f)
+        Brush.verticalGradient(
+            colors = listOf(
+                backgroundColor.copy(alpha = topAlpha),
+                backgroundColor.copy(alpha = bottomAlpha)
+            )
+        )
+    }
+    val glassBorderBrush = remember(isDark, isPressed) {
+        val topBorderAlpha = if (isDark) (if (isPressed) 0.52f else 0.40f) else (if (isPressed) 0.95f else 0.85f)
+        val bottomBorderAlpha = if (isDark) 0.10f else 0.28f
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = topBorderAlpha),
+                Color.White.copy(alpha = bottomBorderAlpha)
+            )
+        )
+    }
 
     Box(
         modifier = modifier
@@ -119,8 +147,46 @@ fun CalculatorKeyButton(
                 scaleX = s
                 scaleY = s
             }
+            .shadow(
+                elevation = if (isPressed) 1.dp else 5.dp,
+                shape = shape,
+                ambientColor = backgroundColor.copy(alpha = 0.35f),
+                spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.16f)
+            )
             .clip(shape)
-            .background(backgroundColor)
+            .background(brush = baseGlassBrush)
+            .drawBehind {
+                // Top frosted glass specular sheen
+                val sheenTopAlpha = if (isDark) (if (isPressed) 0.22f else 0.14f) else (if (isPressed) 0.48f else 0.34f)
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = sheenTopAlpha),
+                            Color.White.copy(alpha = 0.02f),
+                            Color.Transparent
+                        ),
+                        startY = 0f,
+                        endY = size.height * 0.56f
+                    ),
+                    size = Size(size.width, size.height * 0.56f)
+                )
+                // Diagonal glass highlight
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (isDark) 0.10f else 0.24f),
+                            Color.Transparent
+                        ),
+                        start = Offset.Zero,
+                        end = Offset(size.width * 0.75f, size.height * 0.75f)
+                    )
+                )
+            }
+            .border(
+                width = 1.2.dp,
+                brush = glassBorderBrush,
+                shape = shape
+            )
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,

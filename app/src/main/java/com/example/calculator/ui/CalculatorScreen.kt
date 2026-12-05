@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.BuildConfig
 import com.example.R
 import com.example.calculator.CalculatorViewModel
 import com.example.ui.theme.LocalCalculatorColors
@@ -186,13 +187,26 @@ private fun CalculatorKeypad(
     viewModel: CalculatorViewModel,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalCalculatorColors.current
+    val paddedModifier = modifier
+        .windowInsetsPadding(WindowInsets.navigationBars)
+        .padding(horizontal = 14.dp, vertical = 14.dp)
+
+    if (BuildConfig.IS_HORIZONTAL_SYMBOLS) {
+        CalHKeypad(viewModel = viewModel, modifier = paddedModifier)
+    } else {
+        CalVKeypad(viewModel = viewModel, modifier = paddedModifier)
+    }
+}
+
+@Composable
+private fun CalVKeypad(
+    viewModel: CalculatorViewModel,
+    modifier: Modifier = Modifier
+) {
     val keySpacing = 10.dp
 
     Column(
-        modifier = modifier
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(keySpacing)
     ) {
         // Row 1: Bold arithmetic operators (÷, ×, −, +) with unified dark-on-light color
@@ -208,7 +222,7 @@ private fun CalculatorKeypad(
             OperatorKey("+", ArithmeticSymbol.ADD, "key_add", stringResource(R.string.key_add_cd), { viewModel.onOperator('+') }, Modifier.weight(1f).fillMaxHeight())
         }
 
-        // Row 2: 7, 8, 9 (bold numbers, equal height to symbols)
+        // Row 2: 7, 8, 9
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -251,48 +265,145 @@ private fun CalculatorKeypad(
                 .weight(1f),
             horizontalArrangement = Arrangement.spacedBy(keySpacing)
         ) {
-            CalculatorKeyButton(
-                label = ".",
-                backgroundColor = colors.numberKeyBackground,
-                contentColor = colors.numberKeyContent,
-                testTag = "key_decimal",
-                contentDescriptionText = stringResource(R.string.key_decimal_cd),
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
-                onClick = { viewModel.onDecimal() },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            )
+            DecimalKey(viewModel, Modifier.weight(1f).fillMaxHeight())
             DigitKey("0", viewModel, Modifier.weight(1f).fillMaxHeight())
-            CalculatorKeyButton(
-                label = "",
-                iconPainter = painterResource(R.drawable.ic_backspace),
-                iconSize = 34.dp,
-                backgroundColor = colors.utilityKeyBackground,
-                contentColor = colors.utilityKeyContent,
-                testTag = "key_backspace",
-                contentDescriptionText = stringResource(R.string.key_backspace_cd),
-                onClick = { viewModel.onBackspace() },
-                onLongClick = { viewModel.onClear() },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            )
-            CalculatorKeyButton(
-                label = "=",
-                symbol = ArithmeticSymbol.EQUALS,
-                backgroundColor = colors.equalsKeyBackground,
-                contentColor = colors.equalsKeyContent,
-                testTag = "key_equals",
-                contentDescriptionText = stringResource(R.string.key_equals_cd),
-                onClick = { viewModel.onEquals() },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            )
+            CutKey(viewModel, Modifier.weight(1f).fillMaxHeight())
+            EqualsKey(viewModel, Modifier.weight(1f).fillMaxHeight())
         }
     }
+}
+
+@Composable
+private fun CalHKeypad(
+    viewModel: CalculatorViewModel,
+    modifier: Modifier = Modifier
+) {
+    val keySpacing = 10.dp
+
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(keySpacing)
+    ) {
+        // Left side: 4 rows of numbers + decimal + cut
+        Column(
+            modifier = Modifier
+                .weight(3f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(keySpacing)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(keySpacing)
+            ) {
+                DigitKey("7", viewModel, Modifier.weight(1f).fillMaxHeight())
+                DigitKey("8", viewModel, Modifier.weight(1f).fillMaxHeight())
+                DigitKey("9", viewModel, Modifier.weight(1f).fillMaxHeight())
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(keySpacing)
+            ) {
+                DigitKey("4", viewModel, Modifier.weight(1f).fillMaxHeight())
+                DigitKey("5", viewModel, Modifier.weight(1f).fillMaxHeight())
+                DigitKey("6", viewModel, Modifier.weight(1f).fillMaxHeight())
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(keySpacing)
+            ) {
+                DigitKey("1", viewModel, Modifier.weight(1f).fillMaxHeight())
+                DigitKey("2", viewModel, Modifier.weight(1f).fillMaxHeight())
+                DigitKey("3", viewModel, Modifier.weight(1f).fillMaxHeight())
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(keySpacing)
+            ) {
+                DecimalKey(viewModel, Modifier.weight(1f).fillMaxHeight())
+                DigitKey("0", viewModel, Modifier.weight(1f).fillMaxHeight())
+                CutKey(viewModel, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+
+        // Right side: ÷, ×, −, +, = stacked in right column
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(keySpacing)
+        ) {
+            OperatorKey("÷", ArithmeticSymbol.DIVIDE, "key_divide", stringResource(R.string.key_divide_cd), { viewModel.onOperator('÷') }, Modifier.fillMaxWidth().weight(1f))
+            OperatorKey("×", ArithmeticSymbol.MULTIPLY, "key_multiply", stringResource(R.string.key_multiply_cd), { viewModel.onOperator('×') }, Modifier.fillMaxWidth().weight(1f))
+            OperatorKey("−", ArithmeticSymbol.SUBTRACT, "key_subtract", stringResource(R.string.key_subtract_cd), { viewModel.onOperator('−') }, Modifier.fillMaxWidth().weight(1f))
+            OperatorKey("+", ArithmeticSymbol.ADD, "key_add", stringResource(R.string.key_add_cd), { viewModel.onOperator('+') }, Modifier.fillMaxWidth().weight(1f))
+            EqualsKey(viewModel, Modifier.fillMaxWidth().weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun DecimalKey(
+    viewModel: CalculatorViewModel,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalCalculatorColors.current
+    CalculatorKeyButton(
+        label = ".",
+        backgroundColor = colors.numberKeyBackground,
+        contentColor = colors.numberKeyContent,
+        testTag = "key_decimal",
+        contentDescriptionText = stringResource(R.string.key_decimal_cd),
+        fontSize = 34.sp,
+        fontWeight = FontWeight.Bold,
+        onClick = { viewModel.onDecimal() },
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun CutKey(
+    viewModel: CalculatorViewModel,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalCalculatorColors.current
+    CalculatorKeyButton(
+        label = "",
+        iconPainter = painterResource(R.drawable.ic_backspace),
+        iconSize = 34.dp,
+        backgroundColor = colors.utilityKeyBackground,
+        contentColor = colors.utilityKeyContent,
+        testTag = "key_backspace",
+        contentDescriptionText = stringResource(R.string.key_backspace_cd),
+        onClick = { viewModel.onBackspace() },
+        onLongClick = { viewModel.onClear() },
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun EqualsKey(
+    viewModel: CalculatorViewModel,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalCalculatorColors.current
+    CalculatorKeyButton(
+        label = "=",
+        symbol = ArithmeticSymbol.EQUALS,
+        backgroundColor = colors.equalsKeyBackground,
+        contentColor = colors.equalsKeyContent,
+        testTag = "key_equals",
+        contentDescriptionText = stringResource(R.string.key_equals_cd),
+        onClick = { viewModel.onEquals() },
+        modifier = modifier
+    )
 }
 
 @Composable

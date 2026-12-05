@@ -1,4 +1,4 @@
-name: Android GitHub Release
+name: Build Cal h Release
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - main
       - master
     tags:
+      - 'cal-h-*'
       - 'v*'
   workflow_dispatch:
     inputs:
@@ -15,7 +16,7 @@ on:
         type: boolean
         default: true
       release_tag:
-        description: 'Release tag (defaults to v<versionName>)'
+        description: 'Release tag (defaults to cal-h-<versionName>)'
         required: false
         type: string
         default: ''
@@ -24,7 +25,7 @@ permissions:
   contents: write
 
 jobs:
-  build-release:
+  build-cal-h:
     runs-on: ubuntu-latest
 
     steps:
@@ -51,7 +52,7 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Run arithmetic unit tests
-        run: ./gradlew :app:testDebugUnitTest --tests "com.example.ArithmeticEngineTest"
+        run: ./gradlew :app:testDebugUnitTest -PappVariant=calH --tests "com.example.ArithmeticEngineTest"
 
       - name: Prepare release signing keystore
         id: keystore
@@ -74,23 +75,23 @@ jobs:
               -validity 10000 \
               -storepass "$RAND_PASS" \
               -keypass "$RAND_PASS" \
-              -dname "CN=Calculator,O=Calculator,C=US"
+              -dname "CN=Cal h,O=Cal h,C=US"
             echo "::add-mask::$RAND_PASS"
             echo "store_password=$RAND_PASS" >> "$GITHUB_OUTPUT"
             echo "key_password=$RAND_PASS" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build Armv7, Arm64, and Universal Release APKs
+      - name: Build Cal h Armv7, Arm64, and Universal Release APKs
         id: build_apks
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
           STORE_PASSWORD: ${{ steps.keystore.outputs.store_password }}
           KEY_PASSWORD: ${{ steps.keystore.outputs.key_password }}
         run: |
-          ./gradlew assembleRelease -PenableAbiSplits=true --no-daemon
+          ./gradlew assembleRelease -PappVariant=calH -PenableAbiSplits=true --no-daemon
 
           APK_DIR="app/build/outputs/apk/release"
-          APP_NAME="Calculator"
+          APP_NAME="Cal-h"
           VERSION_NAME=$(grep 'versionName =' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
 
           mkdir -p release-apks
@@ -102,10 +103,10 @@ jobs:
 
           if [ -n "${{ inputs.release_tag }}" ]; then
             TAG="${{ inputs.release_tag }}"
-          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+          elif [[ "${{ github.ref }}" == refs/tags/cal-h-* ]]; then
             TAG="${GITHUB_REF_NAME}"
           else
-            TAG="v${VERSION_NAME}"
+            TAG="cal-h-${VERSION_NAME}"
           fi
 
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -115,20 +116,19 @@ jobs:
         if: always()
         run: rm -f my-upload-key.jks
 
-      - name: Upload Build Artifacts
+      - name: Upload Cal h Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Calculator-${{ steps.build_apks.outputs.version }}-APKs
+          name: Cal-h-${{ steps.build_apks.outputs.version }}-APKs
           path: release-apks/
 
-      - name: Publish GitHub Release
+      - name: Publish Cal h GitHub Release
         if: github.event_name != 'workflow_dispatch' || inputs.create_release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.build_apks.outputs.tag }}
-          name: Calculator ${{ steps.build_apks.outputs.version }}
+          name: Cal h ${{ steps.build_apks.outputs.version }}
           generate_release_notes: true
-          make_latest: true
           files: |
             release-apks/*.apk
             release-apks/*.zip

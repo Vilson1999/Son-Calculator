@@ -85,8 +85,8 @@ fun CalculatorDisplay(
     // Keep typed expression size constant and bold; never decrease text size.
     val expressionFontSize = 38.sp
 
-    val maxHistoryRows = (2 - (expressionLineCount - 3).coerceAtLeast(0)).coerceIn(0, 2)
-    val visibleHistoryLines = uiState.recentHistoryLines.takeLast(maxHistoryRows)
+    val showHomeHistory = expressionLineCount <= 5
+    val latestHistory = uiState.latestHistoryEntry
 
     val renderedResult = remember(uiState.resultText, uiState.hasEvaluated, uiState.isError) {
         if (!uiState.isError && uiState.hasEvaluated && uiState.resultText.isNotEmpty()) {
@@ -143,7 +143,7 @@ fun CalculatorDisplay(
                 .padding(horizontal = 24.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // TOP: Swipe-down affordance + big-size recent history in max 2 rows
+            // TOP: Swipe-down affordance + 1-row home history (never cuts '= answer')
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -172,10 +172,10 @@ fun CalculatorDisplay(
                     ) {}
                 }
 
-                if (maxHistoryRows > 0) {
+                if (showHomeHistory) {
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    if (uiState.recentHistoryLines.isEmpty()) {
+                    if (latestHistory == null) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End,
@@ -204,33 +204,39 @@ fun CalculatorDisplay(
                             )
                         }
                     } else {
-                        val singleEntryMaxLines = if (visibleHistoryLines.size == 1 && maxHistoryRows >= 2) 2 else 1
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("recent_history_list"),
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            visibleHistoryLines.forEachIndexed { index, line ->
-                                val isMostRecent = index == visibleHistoryLines.lastIndex
-                                Text(
-                                    text = line,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontSize = 28.sp,
-                                        lineHeight = 33.sp
-                                    ),
-                                    color = colors.historySubtitle.copy(
-                                        alpha = if (isMostRecent) 0.95f else 0.72f
-                                    ),
-                                    maxLines = singleEntryMaxLines,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.End,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("recent_history_line_$index")
-                                )
-                            }
+                            Text(
+                                text = latestHistory.expression,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 26.sp,
+                                    lineHeight = 30.sp
+                                ),
+                                color = colors.historySubtitle.copy(alpha = 0.85f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier
+                                    .weight(1f, fill = false)
+                                    .testTag("recent_history_expression")
+                            )
+                            Text(
+                                text = " = ${latestHistory.result}",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 26.sp,
+                                    lineHeight = 30.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = colors.historySubtitle,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.testTag("recent_history_result")
+                            )
                         }
                     }
                 }

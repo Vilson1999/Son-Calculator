@@ -19,11 +19,8 @@ data class CalculatorUiState(
     val history: List<HistoryEntry> = emptyList(),
     val isHistoryOpen: Boolean = false
 ) {
-    val recentHistoryLines: List<String>
-        get() = history
-            .take(2)
-            .reversed()
-            .map { "${it.expression} = ${it.result}" }
+    val latestHistoryEntry: HistoryEntry?
+        get() = history.firstOrNull()
 }
 
 class CalculatorViewModel(application: Application) : AndroidViewModel(application) {
@@ -285,7 +282,8 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         }
 
         val formattedExpr = ArithmeticEngine.formatExpressionForDisplay(rawExpression)
-        val hasOp = ArithmeticEngine.hasBinaryOperation(rawExpression)
+        val evaluableExpr = trimTrailingOperators(rawExpression)
+        val hasOp = evaluableExpr.isNotEmpty() && ArithmeticEngine.hasBinaryOperation(evaluableExpr)
 
         if (!hasOp && !explicitEquals) {
             return base.copy(
@@ -298,7 +296,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             )
         }
 
-        return when (val eval = ArithmeticEngine.evaluate(rawExpression)) {
+        return when (val eval = ArithmeticEngine.evaluate(evaluableExpr)) {
             is EvaluationResult.Success -> base.copy(
                 rawExpression = rawExpression,
                 formattedExpression = formattedExpr,

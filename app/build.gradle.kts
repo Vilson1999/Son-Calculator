@@ -12,12 +12,22 @@ android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
+  val appVariant = (project.findProperty("appVariant") as String?) ?: "calV"
+  val isCalH = appVariant.equals("calH", ignoreCase = true)
+
   defaultConfig {
-    applicationId = "com.aistudio.calculator.kxmpzq"
+    applicationId = if (isCalH) {
+      "com.aistudio.calculator.calh.kxmpzq"
+    } else {
+      "com.aistudio.calculator.kxmpzq"
+    }
     minSdk = 28
     targetSdk = 36
     versionCode = 1
     versionName = "1.0.0"
+
+    manifestPlaceholders["appLabel"] = if (isCalH) "Cal h" else "@string/app_name"
+    buildConfigField("boolean", "IS_HORIZONTAL_SYMBOLS", isCalH.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

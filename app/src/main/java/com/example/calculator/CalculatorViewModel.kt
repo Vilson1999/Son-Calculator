@@ -245,13 +245,11 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     fun persistOnExit() {
         val snapshot = _uiState.value
-        viewModelScope.launch {
-            repository.saveState(
-                history = snapshot.history,
-                currentExpression = snapshot.rawExpression,
-                hasEvaluated = snapshot.hasEvaluated
-            )
-        }
+        repository.saveStateSync(
+            history = snapshot.history,
+            currentExpression = snapshot.rawExpression,
+            hasEvaluated = snapshot.hasEvaluated
+        )
     }
 
     private fun persistAsync(state: CalculatorUiState) {

@@ -17,16 +17,16 @@ android {
 
   defaultConfig {
     applicationId = if (isCalH) {
-      "com.aistudio.calculator.calh.kxmpzq"
+      "com.calh.vilson"
     } else {
-      "com.aistudio.calculator.kxmpzq"
+      "com.calv.vilson"
     }
     minSdk = 28
     targetSdk = 36
     versionCode = 1
     versionName = "1.0.0"
 
-    manifestPlaceholders["appLabel"] = if (isCalH) "Cal h" else "@string/app_name"
+    manifestPlaceholders["appLabel"] = "@string/app_name"
     buildConfigField("boolean", "IS_HORIZONTAL_SYMBOLS", isCalH.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

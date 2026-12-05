@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Cal v"
+rootProject.name = "Calculator"
 
 include(":app")

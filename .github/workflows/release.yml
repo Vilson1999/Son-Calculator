@@ -75,7 +75,7 @@ jobs:
               -validity 10000 \
               -storepass "$RAND_PASS" \
               -keypass "$RAND_PASS" \
-              -dname "CN=Calculator,O=Calculator,C=US"
+              -dname "CN=Vilson Sonkar,O=Vilson Sonkar,C=US"
             echo "::add-mask::$RAND_PASS"
             echo "store_password=$RAND_PASS" >> "$GITHUB_OUTPUT"
             echo "key_password=$RAND_PASS" >> "$GITHUB_OUTPUT"
@@ -125,6 +125,21 @@ jobs:
           name: Cal-v-and-Cal-h-${{ steps.build_apks.outputs.version }}-APKs
           path: release-apks/*.apk
 
+      - name: Remove stale assets from existing GitHub Release
+        if: github.event_name != 'workflow_dispatch' || inputs.create_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.build_apks.outputs.tag }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release view "$TAG_NAME" --json assets --jq '.assets[].name' | while IFS= read -r ASSET; do
+              if [ -n "$ASSET" ]; then
+                echo "Deleting old release asset: $ASSET"
+                gh release delete-asset "$TAG_NAME" "$ASSET" --yes || true
+              fi
+            done
+          fi
+
       - name: Publish Cal v and Cal h GitHub Release
         if: github.event_name != 'workflow_dispatch' || inputs.create_release
         uses: softprops/action-gh-release@v2
@@ -133,5 +148,6 @@ jobs:
           name: Cal v & Cal h ${{ steps.build_apks.outputs.version }}
           generate_release_notes: true
           make_latest: true
+          overwrite_files: true
           files: |
             release-apks/*.apk

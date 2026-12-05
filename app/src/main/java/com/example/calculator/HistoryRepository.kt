@@ -39,11 +39,19 @@ class HistoryRepository(context: Context) {
         currentExpression: String,
         hasEvaluated: Boolean
     ) = withContext(Dispatchers.IO) {
+        saveStateSync(history, currentExpression, hasEvaluated)
+    }
+
+    fun saveStateSync(
+        history: List<HistoryEntry>,
+        currentExpression: String,
+        hasEvaluated: Boolean
+    ) {
         prefs.edit()
             .putString(KEY_HISTORY_JSON, encodeHistory(history.take(MAX_HISTORY_ITEMS)))
             .putString(KEY_CURRENT_EXPRESSION, currentExpression)
             .putBoolean(KEY_HAS_EVALUATED, hasEvaluated)
-            .apply()
+            .commit()
     }
 
     suspend fun clearHistory(currentExpression: String, hasEvaluated: Boolean) =

@@ -23,8 +23,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        viewModel.persistOnExit()
+    }
+
     override fun onStop() {
         super.onStop()
         viewModel.persistOnExit()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing && !isChangingConfigurations) {
+            viewModel.persistOnExit()
+        }
+        super.onDestroy()
     }
 }

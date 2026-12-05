@@ -1,6 +1,6 @@
 {
-  "name": "Cal v",
-  "description": "A fast, lightweight Material Design calculator for basic arithmetic with swipe-down calculation history.",
+  "name": "Calculator",
+  "description": "A fast, lightweight Jetpack Compose calculator for basic arithmetic with swipe-down calculation history by Vilson Sonkar.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

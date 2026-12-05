@@ -1,6 +1,7 @@
 package com.example.calculator.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -9,7 +10,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,8 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,7 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -46,7 +47,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +70,7 @@ fun CalculatorDisplay(
 ) {
     val colors = LocalCalculatorColors.current
     val expressionScrollState = rememberScrollState()
+    var expressionLineCount by remember { mutableIntStateOf(1) }
 
     LaunchedEffect(uiState.formattedExpression) {
         expressionScrollState.animateScrollTo(expressionScrollState.maxValue)
@@ -78,14 +82,11 @@ fun CalculatorDisplay(
         label = "expr_alpha"
     )
 
-    val expressionFontSize = remember(uiState.formattedExpression.length) {
-        when {
-            uiState.formattedExpression.length <= 10 -> 38.sp
-            uiState.formattedExpression.length <= 16 -> 32.sp
-            uiState.formattedExpression.length <= 22 -> 26.sp
-            else -> 22.sp
-        }
-    }
+    // Keep typed expression size constant and bold; never decrease text size.
+    val expressionFontSize = 38.sp
+
+    val maxHistoryRows = (2 - (expressionLineCount - 3).coerceAtLeast(0)).coerceIn(0, 2)
+    val visibleHistoryLines = uiState.recentHistoryLines.takeLast(maxHistoryRows)
 
     val renderedResult = remember(uiState.resultText, uiState.hasEvaluated, uiState.isError) {
         if (!uiState.isError && uiState.hasEvaluated && uiState.resultText.isNotEmpty()) {
@@ -139,12 +140,14 @@ fun CalculatorDisplay(
                     )
                 }
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 24.dp, vertical = 14.dp),
+                .padding(horizontal = 24.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // TOP: Swipe-down affordance + up to 4 recent history lines (non-editable)
+            // TOP: Swipe-down affordance + big-size recent history in max 2 rows
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
@@ -169,103 +172,110 @@ fun CalculatorDisplay(
                     ) {}
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                if (maxHistoryRows > 0) {
+                    Spacer(modifier = Modifier.height(4.dp))
 
-                val recentLines = uiState.recentHistoryLines
-                if (recentLines.isEmpty()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = colors.historySubtitle.copy(alpha = 0.7f),
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.history_open_hint),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 24.sp,
-                                lineHeight = 28.sp
-                            ),
-                            color = colors.historySubtitle.copy(alpha = 0.7f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier
-                                .weight(1f, fill = false)
-                                .testTag("last_history_subtitle")
-                        )
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("recent_history_list"),
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        recentLines.forEachIndexed { index, line ->
-                            val isMostRecent = index == recentLines.lastIndex
+                    if (uiState.recentHistoryLines.isEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_chevron_down),
+                                contentDescription = null,
+                                tint = colors.historySubtitle.copy(alpha = 0.7f),
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = line,
+                                text = stringResource(R.string.history_open_hint),
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontSize = 26.sp,
-                                    lineHeight = 30.sp
+                                    fontSize = 24.sp,
+                                    lineHeight = 28.sp
                                 ),
-                                color = colors.historySubtitle.copy(
-                                    alpha = if (isMostRecent) 0.95f else 0.72f
-                                ),
+                                color = colors.historySubtitle.copy(alpha = 0.7f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.End,
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("recent_history_line_$index")
+                                    .weight(1f, fill = false)
+                                    .testTag("last_history_subtitle")
                             )
+                        }
+                    } else {
+                        val singleEntryMaxLines = if (visibleHistoryLines.size == 1 && maxHistoryRows >= 2) 2 else 1
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("recent_history_list"),
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            visibleHistoryLines.forEachIndexed { index, line ->
+                                val isMostRecent = index == visibleHistoryLines.lastIndex
+                                Text(
+                                    text = line,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontSize = 28.sp,
+                                        lineHeight = 33.sp
+                                    ),
+                                    color = colors.historySubtitle.copy(
+                                        alpha = if (isMostRecent) 0.95f else 0.72f
+                                    ),
+                                    maxLines = singleEntryMaxLines,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("recent_history_line_$index")
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // MIDDLE: Typed numbers / arithmetic expression (positioned 50% closer to answer)
+            // MIDDLE: Multi-row bold typed numbers / arithmetic expression at fixed 38sp
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
+                    .weight(1f)
+                    .verticalScroll(
+                        state = expressionScrollState,
+                        enabled = expressionScrollState.maxValue > 0
+                    ),
                 contentAlignment = BiasAlignment(horizontalBias = 1f, verticalBias = 0.55f)
             ) {
-                Row(
+                Text(
+                    text = uiState.formattedExpression,
+                    style = MaterialTheme.typography.displayMedium.copy(
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = expressionFontSize,
+                        lineHeight = 44.sp
+                    ),
+                    color = colors.expressionText,
+                    softWrap = true,
+                    maxLines = Int.MAX_VALUE,
+                    textAlign = TextAlign.End,
+                    onTextLayout = { layoutResult ->
+                        if (expressionLineCount != layoutResult.lineCount) {
+                            expressionLineCount = layoutResult.lineCount
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(expressionScrollState),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Text(
-                        text = uiState.formattedExpression,
-                        style = MaterialTheme.typography.displayMedium.copy(
-                            fontSize = expressionFontSize,
-                            lineHeight = expressionFontSize * 1.15f
-                        ),
-                        color = colors.expressionText,
-                        maxLines = 1,
-                        softWrap = false,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier
-                            .alpha(expressionAlpha)
-                            .testTag("expression_display")
-                    )
-                }
+                        .alpha(expressionAlpha)
+                        .testTag("expression_display")
+                )
             }
 
             // BOTTOM: Calculated result in large font
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 6.dp),
+                    .padding(bottom = 4.dp),
                 contentAlignment = Alignment.BottomEnd
             ) {
                 val displayResult = when {

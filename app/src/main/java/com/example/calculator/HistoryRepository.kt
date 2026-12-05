@@ -1,21 +1,10 @@
 package com.example.calculator
 
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-
-private val Context.calculatorDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "calculator_state"
-)
 
 data class HistoryEntry(
     val id: Long,
@@ -30,45 +19,41 @@ data class PersistedCalculatorState(
     val hasEvaluated: Boolean = false
 )
 
-class HistoryRepository(private val context: Context) {
+class HistoryRepository(context: Context) {
 
-    private object Keys {
-        val HISTORY_JSON = stringPreferencesKey("history_json")
-        val CURRENT_EXPRESSION = stringPreferencesKey("current_expression")
-        val HAS_EVALUATED = booleanPreferencesKey("has_evaluated")
-    }
+    private val prefs = context.applicationContext.getSharedPreferences(
+        PREFS_NAME,
+        Context.MODE_PRIVATE
+    )
 
-    val stateFlow: Flow<PersistedCalculatorState> = context.calculatorDataStore.data.map { prefs ->
+    suspend fun loadInitialState(): PersistedCalculatorState = withContext(Dispatchers.IO) {
         PersistedCalculatorState(
-            history = decodeHistory(prefs[Keys.HISTORY_JSON]),
-            currentExpression = prefs[Keys.CURRENT_EXPRESSION] ?: "",
-            hasEvaluated = prefs[Keys.HAS_EVALUATED] ?: false
+            history = decodeHistory(prefs.getString(KEY_HISTORY_JSON, null)),
+            currentExpression = prefs.getString(KEY_CURRENT_EXPRESSION, "") ?: "",
+            hasEvaluated = prefs.getBoolean(KEY_HAS_EVALUATED, false)
         )
-    }
-
-    suspend fun loadInitialState(): PersistedCalculatorState {
-        return stateFlow.first()
     }
 
     suspend fun saveState(
         history: List<HistoryEntry>,
         currentExpression: String,
         hasEvaluated: Boolean
-    ) {
-        context.calculatorDataStore.edit { prefs ->
-            prefs[Keys.HISTORY_JSON] = encodeHistory(history.take(MAX_HISTORY_ITEMS))
-            prefs[Keys.CURRENT_EXPRESSION] = currentExpression
-            prefs[Keys.HAS_EVALUATED] = hasEvaluated
-        }
+    ) = withContext(Dispatchers.IO) {
+        prefs.edit()
+            .putString(KEY_HISTORY_JSON, encodeHistory(history.take(MAX_HISTORY_ITEMS)))
+            .putString(KEY_CURRENT_EXPRESSION, currentExpression)
+            .putBoolean(KEY_HAS_EVALUATED, hasEvaluated)
+            .apply()
     }
 
-    suspend fun clearHistory(currentExpression: String, hasEvaluated: Boolean) {
-        context.calculatorDataStore.edit { prefs ->
-            prefs[Keys.HISTORY_JSON] = "[]"
-            prefs[Keys.CURRENT_EXPRESSION] = currentExpression
-            prefs[Keys.HAS_EVALUATED] = hasEvaluated
+    suspend fun clearHistory(currentExpression: String, hasEvaluated: Boolean) =
+        withContext(Dispatchers.IO) {
+            prefs.edit()
+                .putString(KEY_HISTORY_JSON, "[]")
+                .putString(KEY_CURRENT_EXPRESSION, currentExpression)
+                .putBoolean(KEY_HAS_EVALUATED, hasEvaluated)
+                .apply()
         }
-    }
 
     private fun encodeHistory(entries: List<HistoryEntry>): String {
         val array = JSONArray()
@@ -106,6 +91,10 @@ class HistoryRepository(private val context: Context) {
     }
 
     companion object {
+        private const val PREFS_NAME = "calculator_state"
+        private const val KEY_HISTORY_JSON = "history_json"
+        private const val KEY_CURRENT_EXPRESSION = "current_expression"
+        private const val KEY_HAS_EVALUATED = "has_evaluated"
         private const val MAX_HISTORY_ITEMS = 100
     }
 }

@@ -24,10 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -121,7 +118,7 @@ fun HistoryDrawerOverlay(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Rounded.History,
+                            painter = painterResource(R.drawable.ic_history),
                             contentDescription = null,
                             tint = colors.operatorKeyContent,
                             modifier = Modifier
@@ -152,7 +149,7 @@ fun HistoryDrawerOverlay(
                                 .testTag("clear_history_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
+                                painter = painterResource(R.drawable.ic_delete_outline),
                                 contentDescription = stringResource(R.string.history_clear_cd),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -187,7 +184,7 @@ fun HistoryDrawerOverlay(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Rounded.History,
+                                        painter = painterResource(R.drawable.ic_history),
                                         contentDescription = null,
                                         tint = colors.operatorKeyContent,
                                         modifier = Modifier.size(30.dp)
@@ -289,7 +286,7 @@ fun HistoryDrawerOverlay(
                                 .testTag("close_history_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.KeyboardArrowUp,
+                                painter = painterResource(R.drawable.ic_chevron_up),
                                 contentDescription = stringResource(R.string.history_close_cd),
                                 tint = colors.historySubtitle
                             )

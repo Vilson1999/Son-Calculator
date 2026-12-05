@@ -21,7 +21,7 @@ data class CalculatorUiState(
 ) {
     val recentHistoryLines: List<String>
         get() = history
-            .take(4)
+            .take(2)
             .reversed()
             .map { "${it.expression} = ${it.result}" }
 }

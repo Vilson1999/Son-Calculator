@@ -122,12 +122,13 @@ jobs:
           path: release-apks/
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+        if: github.event_name != 'workflow_dispatch' || inputs.create_release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.build_apks.outputs.tag }}
           name: Calculator ${{ steps.build_apks.outputs.version }}
           generate_release_notes: true
+          make_latest: true
           files: |
             release-apks/*.apk
             release-apks/*.zip

@@ -30,7 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -64,7 +64,7 @@ fun CalculatorKeyButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
-    icon: ImageVector? = null,
+    iconPainter: Painter? = null,
     iconSize: Dp = 34.dp,
     symbol: ArithmeticSymbol? = null,
     fontSize: TextUnit = 34.sp,
@@ -156,9 +156,9 @@ fun CalculatorKeyButton(
                     modifier = Modifier.size(32.dp)
                 )
             }
-            icon != null -> {
+            iconPainter != null -> {
                 Icon(
-                    imageVector = icon,
+                    painter = iconPainter,
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier.size(iconSize)

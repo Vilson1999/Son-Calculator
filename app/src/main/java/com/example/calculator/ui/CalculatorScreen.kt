@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -196,7 +195,7 @@ private fun CalculatorKeypad(
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(keySpacing)
     ) {
-        // Row 1: Bold arithmetic operators (÷, ×, −, +)
+        // Row 1: Bold arithmetic operators (÷, ×, −, +) with unified dark-on-light color
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -268,7 +267,7 @@ private fun CalculatorKeypad(
             DigitKey("0", viewModel, Modifier.weight(1f).fillMaxHeight())
             CalculatorKeyButton(
                 label = "",
-                icon = Icons.AutoMirrored.Filled.Backspace,
+                iconPainter = painterResource(R.drawable.ic_backspace),
                 iconSize = 34.dp,
                 backgroundColor = colors.utilityKeyBackground,
                 contentColor = colors.utilityKeyContent,

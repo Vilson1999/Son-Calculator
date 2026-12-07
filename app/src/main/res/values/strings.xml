@@ -6,7 +6,7 @@
     <string name="history_empty_subtitle">Your recent calculations will appear here</string>
     <string name="history_clear">Clear</string>
     <string name="history_close_cd">Close history</string>
-    <string name="history_open_hint">Swipe down for history</string>
+    <string name="history_swipe_hint">Swipe down</string>
     <string name="history_clear_cd">Clear calculation history</string>
     <string name="key_clear">AC</string>
     <string name="key_clear_cd">All clear</string>

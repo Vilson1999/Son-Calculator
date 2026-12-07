@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -22,12 +21,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -44,10 +40,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -87,8 +81,14 @@ fun CalculatorDisplay(
     // Keep typed expression size constant and bold; never decrease text size.
     val expressionFontSize = 38.sp
 
-    val showHomeHistory = expressionLineCount <= 5
-    val latestHistory = uiState.latestHistoryEntry
+    val maxHomeHistoryCount = (5 - expressionLineCount).coerceIn(0, 4)
+    val recentHomeHistory = remember(uiState.history, maxHomeHistoryCount) {
+        if (maxHomeHistoryCount == 0) {
+            emptyList()
+        } else {
+            uiState.history.take(maxHomeHistoryCount).reversed()
+        }
+    }
 
     val renderedResult = remember(uiState.resultText, uiState.hasEvaluated, uiState.isError) {
         if (!uiState.isError && uiState.hasEvaluated && uiState.resultText.isNotEmpty()) {
@@ -146,106 +146,59 @@ fun CalculatorDisplay(
                 .padding(horizontal = 24.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // TOP: Swipe-down affordance + 1-row home history (never cuts '= answer')
+            // TOP: Up to 4 recent history rows (never cuts '= answer')
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateContentSize(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .animateContentSize()
+                    .testTag("recent_history_list"),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onOpenHistoryClick
-                        )
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .testTag("history_pull_handle"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Box(
+                recentHomeHistory.forEachIndexed { index, entry ->
+                    Row(
                         modifier = Modifier
-                            .width(36.dp)
-                            .height(4.dp)
-                            .clip(CircleShape)
-                            .background(colors.historySubtitle.copy(alpha = 0.35f))
-                    )
-                }
-
-                if (showHomeHistory) {
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    if (latestHistory == null) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_chevron_down),
-                                contentDescription = null,
-                                colorFilter = ColorFilter.tint(colors.historySubtitle.copy(alpha = 0.7f)),
-                                modifier = Modifier.size(24.dp)
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onOpenHistoryClick
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            BasicText(
-                                text = stringResource(R.string.history_open_hint),
-                                style = typography.bodyMedium.copy(
-                                    color = colors.historySubtitle.copy(alpha = 0.7f),
-                                    fontSize = 24.sp,
-                                    lineHeight = 28.sp,
-                                    textAlign = TextAlign.End
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .weight(1f, fill = false)
-                                    .testTag("last_history_subtitle")
-                            )
-                        }
-                    } else {
-                        Row(
+                            .testTag("recent_history_item_$index"),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicText(
+                            text = entry.expression,
+                            style = typography.bodyMedium.copy(
+                                color = colors.historySubtitle.copy(alpha = 0.85f),
+                                fontSize = 20.sp,
+                                lineHeight = 24.sp,
+                                textAlign = TextAlign.End
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("recent_history_list"),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            BasicText(
-                                text = latestHistory.expression,
-                                style = typography.bodyMedium.copy(
-                                    color = colors.historySubtitle.copy(alpha = 0.85f),
-                                    fontSize = 26.sp,
-                                    lineHeight = 30.sp,
-                                    textAlign = TextAlign.End
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .weight(1f, fill = false)
-                                    .testTag("recent_history_expression")
-                            )
-                            BasicText(
-                                text = " = ${latestHistory.result}",
-                                style = typography.bodyMedium.copy(
-                                    color = colors.historySubtitle,
-                                    fontSize = 26.sp,
-                                    lineHeight = 30.sp,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.testTag("recent_history_result")
-                            )
-                        }
+                                .weight(1f, fill = false)
+                                .testTag("recent_history_expression_$index")
+                        )
+                        BasicText(
+                            text = " = ${entry.result}",
+                            style = typography.bodyMedium.copy(
+                                color = colors.historySubtitle,
+                                fontSize = 20.sp,
+                                lineHeight = 24.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.testTag("recent_history_result_$index")
+                        )
                     }
                 }
             }
 
-            // MIDDLE: Multi-row bold typed numbers / arithmetic expression at fixed 38sp
+            // MIDDLE: Small "Swipe down" hint above numbers (hides when typing) + multi-row bold expression
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -256,28 +209,54 @@ fun CalculatorDisplay(
                     ),
                 contentAlignment = BiasAlignment(horizontalBias = 1f, verticalBias = 0.80f)
             ) {
-                BasicText(
-                    text = uiState.formattedExpression,
-                    style = typography.displayMedium.copy(
-                        color = colors.expressionText,
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = expressionFontSize,
-                        lineHeight = 44.sp,
-                        textAlign = TextAlign.End
-                    ),
-                    softWrap = true,
-                    maxLines = Int.MAX_VALUE,
-                    onTextLayout = { layoutResult ->
-                        if (expressionLineCount != layoutResult.lineCount) {
-                            expressionLineCount = layoutResult.lineCount
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(expressionAlpha)
-                        .testTag("expression_display")
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.End
+                ) {
+                    if (uiState.rawExpression.isEmpty()) {
+                        BasicText(
+                            text = stringResource(R.string.history_swipe_hint),
+                            style = typography.bodyMedium.copy(
+                                color = colors.historySubtitle.copy(alpha = 0.68f),
+                                fontSize = 12.sp,
+                                lineHeight = 14.sp,
+                                textAlign = TextAlign.End
+                            ),
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = onOpenHistoryClick
+                                )
+                                .testTag("swipe_down_hint")
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                    }
+
+                    BasicText(
+                        text = uiState.formattedExpression,
+                        style = typography.displayMedium.copy(
+                            color = colors.expressionText,
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = expressionFontSize,
+                            lineHeight = 44.sp,
+                            textAlign = TextAlign.End
+                        ),
+                        softWrap = true,
+                        maxLines = Int.MAX_VALUE,
+                        onTextLayout = { layoutResult ->
+                            if (expressionLineCount != layoutResult.lineCount) {
+                                expressionLineCount = layoutResult.lineCount
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .alpha(expressionAlpha)
+                            .testTag("expression_display")
+                    )
+                }
             }
 
             // BOTTOM: Calculated result in large font

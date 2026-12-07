@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -213,27 +211,6 @@ fun CalculatorDisplay(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.End
                 ) {
-                    if (uiState.rawExpression.isEmpty()) {
-                        BasicText(
-                            text = stringResource(R.string.history_swipe_hint),
-                            style = typography.bodyMedium.copy(
-                                color = colors.historySubtitle.copy(alpha = 0.68f),
-                                fontSize = 12.sp,
-                                lineHeight = 14.sp,
-                                textAlign = TextAlign.End
-                            ),
-                            maxLines = 1,
-                            modifier = Modifier
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    onClick = onOpenHistoryClick
-                                )
-                                .testTag("swipe_down_hint")
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                    }
-
                     BasicText(
                         text = uiState.formattedExpression,
                         style = typography.displayMedium.copy(
@@ -308,6 +285,28 @@ fun CalculatorDisplay(
                     }
                 }
             }
+        }
+
+        if (uiState.rawExpression.isEmpty()) {
+            BasicText(
+                text = stringResource(R.string.history_swipe_hint),
+                style = typography.bodyMedium.copy(
+                    color = colors.historySubtitle.copy(alpha = 0.68f),
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    textAlign = TextAlign.Center
+                ),
+                maxLines = 1,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onOpenHistoryClick
+                    )
+                    .testTag("swipe_down_hint")
+            )
         }
     }
 }

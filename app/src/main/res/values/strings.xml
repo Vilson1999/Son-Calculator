@@ -19,4 +19,7 @@
     <string name="key_decimal_cd">Decimal point</string>
     <string name="error_divide_by_zero">Cannot divide by zero</string>
     <string name="error_invalid_expression">Error</string>
+    <string name="splash_app_name">Son Calculator</string>
+    <string name="splash_icon_cd">Son Calculator icon</string>
+    <string name="splash_version">Version %1$s</string>
 </resources>

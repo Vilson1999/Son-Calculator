@@ -12,22 +12,25 @@ android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
-  val appVariant = (project.findProperty("appVariant") as String?) ?: "calV"
-  val isCalH = appVariant.equals("calH", ignoreCase = true)
+  val appVariant = (project.findProperty("appVariant") as String?) ?: "calculatorHorizontal"
+  val isCalculatorVertical = appVariant.equals("calculatorVertical", ignoreCase = true) ||
+    appVariant.equals("vertical", ignoreCase = true) ||
+    appVariant.equals("calH", ignoreCase = true)
 
   defaultConfig {
-    applicationId = if (isCalH) {
+    applicationId = if (isCalculatorVertical) {
       "com.calh.vilson"
     } else {
       "com.calv.vilson"
     }
     minSdk = 28
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0.0"
+    val appVersionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 2
+    versionCode = appVersionCode
+    versionName = "1.0.1"
 
     manifestPlaceholders["appLabel"] = "@string/app_name"
-    buildConfigField("boolean", "IS_HORIZONTAL_SYMBOLS", isCalH.toString())
+    buildConfigField("boolean", "IS_VERTICAL_SYMBOLS", isCalculatorVertical.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

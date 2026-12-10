@@ -191,15 +191,15 @@ private fun CalculatorKeypad(
         .windowInsetsPadding(WindowInsets.navigationBars)
         .padding(horizontal = 14.dp, vertical = 14.dp)
 
-    if (BuildConfig.IS_HORIZONTAL_SYMBOLS) {
-        CalHKeypad(viewModel = viewModel, modifier = paddedModifier)
+    if (BuildConfig.IS_VERTICAL_SYMBOLS) {
+        CalculatorVerticalKeypad(viewModel = viewModel, modifier = paddedModifier)
     } else {
-        CalVKeypad(viewModel = viewModel, modifier = paddedModifier)
+        CalculatorHorizontalKeypad(viewModel = viewModel, modifier = paddedModifier)
     }
 }
 
 @Composable
-private fun CalVKeypad(
+private fun CalculatorHorizontalKeypad(
     viewModel: CalculatorViewModel,
     modifier: Modifier = Modifier
 ) {
@@ -274,7 +274,7 @@ private fun CalVKeypad(
 }
 
 @Composable
-private fun CalHKeypad(
+private fun CalculatorVerticalKeypad(
     viewModel: CalculatorViewModel,
     modifier: Modifier = Modifier
 ) {

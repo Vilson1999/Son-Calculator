@@ -13,7 +13,7 @@
 
 ### Feature Summary
 
-A fast, ultra-lightweight, 100% offline Android calculator built in pure Jetpack Compose with a **Water Drop UI**, Light & 50% Dark number-key themes, two keypad layouts (**Cal v** and **Cal h**), up to **4 recent history** entries on the home display, a pull-down full **History** drawer (long-press `⌫` to clear history), and automatic exit state saving with zero background services or internet permissions.
+A fast, ultra-lightweight, 100% offline Android calculator built in pure Jetpack Compose with a **Water Drop UI**, Light & 50% Dark number-key themes, two keypad layouts (**Calculator Horizontal** and **Calculator Vertical**), up to **4 recent history** entries on the home display, a pull-down full **History** drawer (long-press `⌫` to clear history), and automatic exit state saving with zero background services or internet permissions.
 
 ---
 
@@ -45,8 +45,8 @@ A fast, ultra-lightweight, 100% offline Android calculator built in pure Jetpack
 | **App Name** | Son Calculator (`Calculator`) |
 | **Category** | Tools & Utilities |
 | **Developer** | Vilson Sonkar |
-| **Version** | 1.0.0 |
-| **Variants & Package IDs** | **Cal v** (`com.calv.vilson`) · **Cal h** (`com.calh.vilson`) |
+| **Version** | 1.0.1 |
+| **Variants & Package IDs** | **Calculator Horizontal** (`com.calv.vilson`) · **Calculator Vertical** (`com.calh.vilson`) |
 | **Android Compatibility** | Android 9.0 (API 28) – Android 16 (API 36) |
 | **UI Stack** | Kotlin & Pure Jetpack Compose (Water Drop UI) |
 | **Release APKs** | Compressed `Arm` (`armeabi-v7a`), `Arm64` (`arm64-v8a`), & `Universal` |

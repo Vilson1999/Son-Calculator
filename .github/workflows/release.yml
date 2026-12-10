@@ -1,4 +1,4 @@
-name: Build Cal v & Cal h Release
+name: Build Calculator Horizontal & Calculator Vertical Release
 
 on:
   push:
@@ -57,31 +57,22 @@ jobs:
       - name: Prepare release signing keystore
         id: keystore
         env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
-          SECRET_STORE_PASS: ${{ secrets.STORE_PASSWORD }}
-          SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 || vars.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASS: ${{ secrets.STORE_PASSWORD || vars.STORE_PASSWORD }}
+          SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD || vars.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$SECRET_STORE_PASS" ] && [ -n "$SECRET_KEY_PASS" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > my-upload-key.jks
-            echo "store_password=$SECRET_STORE_PASS" >> "$GITHUB_OUTPUT"
-            echo "key_password=$SECRET_KEY_PASS" >> "$GITHUB_OUTPUT"
-          else
-            RAND_PASS=$(openssl rand -hex 16)
-            keytool -genkeypair -noprompt \
-              -keystore my-upload-key.jks \
-              -alias upload \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -storepass "$RAND_PASS" \
-              -keypass "$RAND_PASS" \
-              -dname "CN=Vilson Sonkar,O=Vilson Sonkar,C=US"
-            echo "::add-mask::$RAND_PASS"
-            echo "store_password=$RAND_PASS" >> "$GITHUB_OUTPUT"
-            echo "key_password=$RAND_PASS" >> "$GITHUB_OUTPUT"
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$SECRET_STORE_PASS" ] || [ -z "$SECRET_KEY_PASS" ]; then
+            echo "::error::Missing release signing key. Set KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD in GitHub Secrets or Variables."
+            exit 1
           fi
 
-      - name: Build Cal v and Cal h Release APKs (Arm, Arm64, Universal)
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > my-upload-key.jks
+          echo "::add-mask::$SECRET_STORE_PASS"
+          echo "::add-mask::$SECRET_KEY_PASS"
+          echo "store_password=$SECRET_STORE_PASS" >> "$GITHUB_OUTPUT"
+          echo "key_password=$SECRET_KEY_PASS" >> "$GITHUB_OUTPUT"
+
+      - name: Build Calculator Horizontal and Calculator Vertical Release APKs (Arm, Arm64, Universal)
         id: build_apks
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
@@ -90,19 +81,20 @@ jobs:
         run: |
           APK_DIR="app/build/outputs/apk/release"
           VERSION_NAME=$(grep 'versionName =' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          BUILD_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
           mkdir -p release-apks
 
-          # Build Cal v (vertical symbols)
-          ./gradlew assembleRelease -PappVariant=calV -PenableAbiSplits=true --no-daemon
-          cp "$APK_DIR/app-arm64-v8a-release.apk" "release-apks/Cal-v-${VERSION_NAME}-Arm64.apk"
-          cp "$APK_DIR/app-armeabi-v7a-release.apk" "release-apks/Cal-v-${VERSION_NAME}-Arm.apk"
-          cp "$APK_DIR/app-universal-release.apk" "release-apks/Cal-v-${VERSION_NAME}-Universal.apk"
+          # Build Calculator Horizontal (horizontal symbol row)
+          ./gradlew assembleRelease -PappVariant=calculatorHorizontal -PappVersionCode="$BUILD_VERSION_CODE" -PenableAbiSplits=true --no-daemon
+          cp "$APK_DIR/app-arm64-v8a-release.apk" "release-apks/Calculator-Horizontal-${VERSION_NAME}-Arm64.apk"
+          cp "$APK_DIR/app-armeabi-v7a-release.apk" "release-apks/Calculator-Horizontal-${VERSION_NAME}-Arm.apk"
+          cp "$APK_DIR/app-universal-release.apk" "release-apks/Calculator-Horizontal-${VERSION_NAME}-Universal.apk"
 
-          # Build Cal h (horizontal symbols)
-          ./gradlew assembleRelease -PappVariant=calH -PenableAbiSplits=true --no-daemon
-          cp "$APK_DIR/app-arm64-v8a-release.apk" "release-apks/Cal-h-${VERSION_NAME}-Arm64.apk"
-          cp "$APK_DIR/app-armeabi-v7a-release.apk" "release-apks/Cal-h-${VERSION_NAME}-Arm.apk"
-          cp "$APK_DIR/app-universal-release.apk" "release-apks/Cal-h-${VERSION_NAME}-Universal.apk"
+          # Build Calculator Vertical (vertical symbol column)
+          ./gradlew assembleRelease -PappVariant=calculatorVertical -PappVersionCode="$BUILD_VERSION_CODE" -PenableAbiSplits=true --no-daemon
+          cp "$APK_DIR/app-arm64-v8a-release.apk" "release-apks/Calculator-Vertical-${VERSION_NAME}-Arm64.apk"
+          cp "$APK_DIR/app-armeabi-v7a-release.apk" "release-apks/Calculator-Vertical-${VERSION_NAME}-Arm.apk"
+          cp "$APK_DIR/app-universal-release.apk" "release-apks/Calculator-Vertical-${VERSION_NAME}-Universal.apk"
 
           if [ -n "${{ inputs.release_tag }}" ]; then
             TAG="${{ inputs.release_tag }}"
@@ -119,10 +111,10 @@ jobs:
         if: always()
         run: rm -f my-upload-key.jks
 
-      - name: Upload Cal v and Cal h Build Artifacts
+      - name: Upload Calculator Horizontal and Calculator Vertical Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Cal-v-and-Cal-h-${{ steps.build_apks.outputs.version }}-APKs
+          name: Calculator-Horizontal-and-Calculator-Vertical-${{ steps.build_apks.outputs.version }}-APKs
           path: release-apks/*.apk
 
       - name: Remove stale assets from existing GitHub Release
@@ -140,12 +132,12 @@ jobs:
             done
           fi
 
-      - name: Publish Cal v and Cal h GitHub Release
+      - name: Publish Calculator Horizontal and Calculator Vertical GitHub Release
         if: github.event_name != 'workflow_dispatch' || inputs.create_release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.build_apks.outputs.tag }}
-          name: Cal v & Cal h ${{ steps.build_apks.outputs.version }}
+          name: Calculator Horizontal & Calculator Vertical ${{ steps.build_apks.outputs.version }}
           generate_release_notes: true
           make_latest: true
           overwrite_files: true

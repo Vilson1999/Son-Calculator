@@ -300,43 +300,33 @@ fun HistoryDrawerOverlay(
                                 onDragCancel = { onSwipeUpEnd(0f) }
                             )
                         }
-                        .padding(vertical = 8.dp),
+                        .padding(top = 8.dp, bottom = 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .waterDropSurface(
-                                    baseColor = colors.historyItemSurface,
-                                    shape = CircleShape,
-                                    isDark = colors.isDark,
-                                    shadowElevation = 4.dp
-                                )
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = LocalIndication.current,
-                                    role = Role.Button,
-                                    onClick = onClose
-                                )
-                                .testTag("close_history_button"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_chevron_up),
-                                contentDescription = stringResource(R.string.history_close_cd),
-                                colorFilter = ColorFilter.tint(colors.historySubtitle),
-                                modifier = Modifier.size(24.dp)
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .waterDropSurface(
+                                baseColor = colors.historyItemSurface,
+                                shape = CircleShape,
+                                isDark = colors.isDark,
+                                shadowElevation = 4.dp
                             )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .width(40.dp)
-                                .height(4.dp)
-                                .clip(CircleShape)
-                                .background(colors.historySubtitle.copy(alpha = 0.35f))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = LocalIndication.current,
+                                role = Role.Button,
+                                onClick = onClose
+                            )
+                            .testTag("close_history_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_chevron_up),
+                            contentDescription = stringResource(R.string.history_close_cd),
+                            colorFilter = ColorFilter.tint(colors.historySubtitle),
+                            modifier = Modifier.size(24.dp)
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
                     }
                 }
             }

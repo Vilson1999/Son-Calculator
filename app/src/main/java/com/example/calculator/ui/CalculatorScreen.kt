@@ -383,7 +383,7 @@ private fun CutKey(
         testTag = "key_backspace",
         contentDescriptionText = stringResource(R.string.key_backspace_cd),
         onClick = { viewModel.onBackspace() },
-        onLongClick = { viewModel.onClear() },
+        onLongClick = { viewModel.clearHistory() },
         modifier = modifier
     )
 }

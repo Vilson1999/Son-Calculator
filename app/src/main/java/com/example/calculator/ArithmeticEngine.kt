@@ -17,7 +17,7 @@ sealed interface EvaluationResult {
 object ArithmeticEngine {
 
     private val DIVISION_CONTEXT = MathContext(12, RoundingMode.HALF_UP)
-    private const val MAX_PLAIN_DIGITS = 12
+    private const val MAX_PLAIN_DIGITS = 2
 
     fun isOperator(ch: Char): Boolean = ch == '+' || ch == '−' || ch == '-' || ch == '×' || ch == '÷'
 
@@ -129,7 +129,7 @@ object ArithmeticEngine {
         if (absVal.compareTo(BigDecimal.ZERO) != 0 &&
             (absVal >= BigDecimal("1E12") || absVal < BigDecimal("1E-9"))
         ) {
-            val sciFormat = DecimalFormat("0.######E0", DecimalFormatSymbols(Locale.US))
+            val sciFormat = DecimalFormat("0.##E0", DecimalFormatSymbols(Locale.US))
             return sciFormat.format(normalized).replace('-', '−')
         }
 

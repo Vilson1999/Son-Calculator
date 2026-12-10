@@ -26,6 +26,8 @@ class ArithmeticEngineTest {
     fun decimals_exactBigDecimalMath() {
         assertSuccess("0.1+0.2", "0.3")
         assertSuccess("1.5×2", "3")
+        assertSuccess("12.54×54.86", "687.94")
+        assertSuccess("10÷3", "3.33")
     }
 
     @Test

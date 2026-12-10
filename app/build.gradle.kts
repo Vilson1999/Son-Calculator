@@ -106,8 +106,12 @@ android {
         "/META-INF/{AL2.0,LGPL2.1}",
         "META-INF/*.version",
         "META-INF/versions/**",
+        "META-INF/androidx.*",
+        "META-INF/LICENSE*",
+        "META-INF/NOTICE*",
         "META-INF/com/android/build/gradle/app-metadata.properties",
         "META-INF/version-control-info.textproto",
+        "kotlin/**",
         "**/*.kotlin_builtins",
         "**/*.kotlin_module",
         "DebugProbesKt.bin",
@@ -157,7 +161,7 @@ dependencies {
   // implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   // implementation(libs.androidx.lifecycle.runtime.ktx)
-  implementation(libs.androidx.lifecycle.viewmodel.compose)
+  // implementation(libs.androidx.lifecycle.viewmodel.compose)
   // implementation(libs.androidx.navigation.compose)
   // implementation(libs.androidx.room.ktx)
   // implementation(libs.androidx.room.runtime)
